@@ -8,6 +8,7 @@ import type { Route } from './+types/account-layout'
 /** The account area's sections. Add a page here and in routes.ts. */
 const NAV = [
   { to: '/account', label: 'Profile' },
+  { to: '/account/password', label: 'Change password' },
   { to: '/account/linked-accounts', label: 'Linked accounts' }
 ]
 

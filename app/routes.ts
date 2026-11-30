@@ -8,7 +8,11 @@ export default [
   route('login/reset-password', 'routes/forgot-password.tsx', { id: 'reset-password' }),
   route('register', 'routes/register.tsx'),
   route('forgot-password', 'routes/forgot-password.tsx'),
-  layout('routes/account-layout.tsx', [route('account', 'routes/account.tsx'), route('account/linked-accounts', 'routes/linked.tsx')]),
+  layout('routes/account-layout.tsx', [
+    route('account', 'routes/account.tsx'),
+    route('account/linked-accounts', 'routes/linked.tsx'),
+    route('account/password', 'routes/password.tsx')
+  ]),
   route('upgrade', 'routes/upgrade.tsx'),
   route('auth/start', 'routes/auth.start.ts'),
   route('auth/callback', 'routes/auth.callback.ts'),
