@@ -11,7 +11,6 @@ const NAV = [
   { to: '/account/linked-accounts', label: 'Linked accounts' }
 ]
 
-/** Shares its /users/me request with the page's loader. */
 export async function clientLoader() {
   return { signedIn: Boolean(await getMe()) }
 }

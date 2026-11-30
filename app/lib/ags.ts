@@ -31,21 +31,32 @@ export function clientAuth() {
   return { axiosConfig: { request: { headers: { Authorization: `Basic ${btoa(`${meta('ags-client-id')}:`)}` } } } }
 }
 
-let pendingMe: Promise<UserResponseV3 | null> | undefined
+let me: Promise<UserResponseV3 | null> | undefined
 
-/** The signed-in player, or null when signed out. Loaders in the same navigation share one request. */
+/**
+ * The signed-in player, or null when signed out. Asked once and kept until
+ * `forgetMe()`, which the root route calls on every form submission.
+ */
 export function getMe(): Promise<UserResponseV3 | null> {
-  pendingMe ??= UsersApi(ags())
-    .getUsersMe_v3()
-    .then(
-      ({ data }) => data,
-      error => {
-        if (agsError(error).status === 401) return null
-        throw error
-      }
-    )
-    .finally(() => {
-      pendingMe = undefined
+  if (!me) {
+    const request = UsersApi(ags())
+      .getUsersMe_v3()
+      .then(
+        ({ data }) => data,
+        error => {
+          if (agsError(error).status === 401) return null
+          throw error
+        }
+      )
+    // Don't keep a failure; the next call asks again.
+    request.catch(() => {
+      if (me === request) me = undefined
     })
-  return pendingMe
+    me = request
+  }
+  return me
+}
+
+export function forgetMe(): void {
+  me = undefined
 }

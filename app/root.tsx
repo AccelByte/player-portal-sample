@@ -1,5 +1,6 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router'
 import type { Route } from './+types/root'
+import { forgetMe } from './lib/ags'
 import { authContext, loadAuth } from './server/auth.server'
 import { getEnv } from './server/env.server'
 import { applySecurityHeaders } from './server/security.server'
@@ -23,6 +24,13 @@ export const middleware: Route.MiddlewareFunction[] = [
     }
     applySecurityHeaders(response.headers, getEnv().isHttps)
     return response
+  }
+]
+
+/** A form submission may change the player (verify email, unlink, sign in), so ask AGS again after it. */
+export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
+  ({ request }) => {
+    if (request.method !== 'GET') forgetMe()
   }
 ]
 
