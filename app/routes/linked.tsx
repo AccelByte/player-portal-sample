@@ -4,11 +4,10 @@ import { PlatformLogo } from '~/components/PlatformLogo'
 import { Button, ButtonLink, Spinner } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
+import { ags, getMe } from '~/lib/ags'
+import { agsError } from '~/lib/ags-error'
+import { getSocialPlatforms } from '~/lib/iam-config'
 import { WEB_LOGIN_PLATFORMS, isWebLoginPlatform } from '~/lib/platforms'
-import { agsError, createAgsSdk } from '~/server/ags.server'
-import { getUser, requireUser, signInHref } from '~/server/auth.server'
-import { getEnv, getRedirectUri } from '~/server/env.server'
-import { getSocialPlatforms, isSocialPlatform } from '~/server/iam-config.server'
 import type { Route } from './+types/linked'
 
 /**
@@ -31,57 +30,39 @@ function platformName(id: string): string {
   return isWebLoginPlatform(id) ? WEB_LOGIN_PLATFORMS[id] : id
 }
 
-export async function loader({ request, context }: Route.LoaderArgs) {
-  const user = getUser(context)
-  if (!user) return { signedIn: false as const, signInHref: signInHref('/account/linked-accounts') }
-
-  const users = UsersApi(createAgsSdk({ accessToken: user.accessToken }))
+export async function clientLoader({ request }: Route.ClientLoaderArgs) {
+  const me = await getMe()
+  if (!me) return { me: null, linked: [], socialPlatforms: [], linkStatus: null }
+  const users = UsersApi(ags())
   const requestId = new URL(request.url).searchParams.get('request_id')
-  const [{ data: me }, { data: linked }, platforms, linkStatus] = await Promise.all([
-    users.getUsersMe_v3(),
-    users.getPlatforms_ByUserId_v3(user.userId),
+  const [{ data: linked }, socialPlatforms, linkStatus] = await Promise.all([
+    users.getPlatforms_ByUserId_v3(me.userId),
     getSocialPlatforms(),
-    requestId ? users.getAsyncStatus_ByRequestId_v3(requestId).then(r => r.data) : null
+    requestId ? users.getAsyncStatus_ByRequestId_v3(requestId).then(({ data }) => data) : null
   ])
-
-  const linkedIds = new Set(linked.data.map(p => p.platformId))
-  return {
-    signedIn: true as const,
-    headless: !me.emailAddress,
-    linked: linked.data
-      .filter(p => p.platformId)
-      .map(p => ({ id: p.platformId!, name: platformName(p.platformId!), account: p.displayName || p.emailAddress || p.platformUserId })),
-    available: platforms.filter(id => !linkedIds.has(id)).map(id => ({ id, name: platformName(id) })),
-    // IAM's verdict on the link it just processed, and its error if it failed.
-    linkResult: linkStatus && { status: linkStatus.status, error: linkStatus.error?.errorMessage ?? null }
-  }
+  return { me, linked: linked.data, socialPlatforms, linkStatus }
 }
 
-export async function action({ request, context }: Route.ActionArgs) {
-  const user = requireUser(context, request)
-  const users = UsersApi(createAgsSdk({ accessToken: user.accessToken }))
+export async function clientAction({ request }: Route.ClientActionArgs) {
+  const users = UsersApi(ags())
   const form = await request.formData()
   const platformId = String(form.get('platformId') ?? '')
 
   if (form.get('intent') === 'link') {
-    if (!(await isSocialPlatform(platformId))) return data({ error: 'This platform is not available.' }, { status: 400 })
-    const { data: link } = await users.getWebLinkMeUsers_ByPlatformId_v3(platformId, {
-      clientId: getEnv().agsClientId,
-      redirectUri: getRedirectUri()
-    })
+    const { clientId, redirectURI } = ags().assembly().coreConfig
+    const { data: link } = await users.getWebLinkMeUsers_ByPlatformId_v3(platformId, { clientId, redirectUri: redirectURI })
     throw redirect(link.third_party_url)
   }
 
-  // Unlink. Checked here too, not only by hiding the button.
-  const { data: me } = await users.getUsersMe_v3()
-  if (!me.emailAddress) return data({ error: 'Upgrade your account before you unlink a platform.' }, { status: 400 })
+  const me = await getMe()
+  if (!me?.emailAddress) return data({ error: 'Upgrade your account before you unlink a platform.' }, { status: 400 })
   try {
     await users.deleteUserMePlatform_ByPlatformId_v3(platformId, {})
   } catch (error) {
     const { status, message } = agsError(error)
     return data({ error: message }, { status })
   }
-  return data({ error: null })
+  return { error: null }
 }
 
 export default function Linked({ loaderData, actionData }: Route.ComponentProps) {
@@ -91,25 +72,31 @@ export default function Linked({ loaderData, actionData }: Route.ComponentProps)
   const busy = (intent: string, platformId: string) =>
     navigation.formData?.get('intent') === intent && navigation.formData?.get('platformId') === platformId
 
-  if (!loaderData.signedIn) {
+  const { me, linkStatus } = loaderData
+  if (!me) {
     return (
       <Card>
         <CardTitle>Sign in to see your linked accounts</CardTitle>
         <div>
-          <ButtonLink to={loaderData.signInHref}>Sign in</ButtonLink>
+          <ButtonLink to="/login?returnTo=%2Faccount%2Flinked-accounts">Sign in</ButtonLink>
         </div>
       </Card>
     )
   }
 
-  const { headless, linked, available, linkResult } = loaderData
+  const headless = !me.emailAddress
+  const linked = loaderData.linked
+    .filter(p => p.platformId)
+    .map(p => ({ id: p.platformId!, name: platformName(p.platformId!), account: p.displayName || p.emailAddress || p.platformUserId }))
+  const linkedIds = new Set(linked.map(p => p.id))
+  const available = loaderData.socialPlatforms.filter(id => !linkedIds.has(id)).map(id => ({ id, name: platformName(id) }))
   return (
     <>
       <h1 className="m-0 text-(length:--ab-font-size-32)">Linked accounts</h1>
       {actionData?.error ? <Callout tone="error">{actionData.error}</Callout> : null}
-      {linkResult?.status === 'SUCCESS' ? <Callout tone="success">Account linked.</Callout> : null}
-      {linkResult && linkResult.status !== 'SUCCESS' ? (
-        <Callout tone="error">{linkResult.error ?? `Linking ended with status ${linkResult.status}.`}</Callout>
+      {linkStatus?.status === 'SUCCESS' ? <Callout tone="success">Account linked.</Callout> : null}
+      {linkStatus && linkStatus.status !== 'SUCCESS' ? (
+        <Callout tone="error">{linkStatus.error?.errorMessage ?? `Linking ended with status ${linkStatus.status}.`}</Callout>
       ) : null}
       {headless ? (
         <Callout tone="info">

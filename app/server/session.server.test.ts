@@ -5,7 +5,8 @@ process.env.AGS_BASE_URL = 'https://example.gamingservices.accelbyte.io'
 process.env.AGS_NAMESPACE = 'test'
 process.env.AGS_CLIENT_ID = 'client'
 
-const { readSession, saveTokens, savePendingSignIn, clearSession, safeReturnTo } = await import('./session.server')
+const { readSession, saveTokens, savePendingSignIn, clearSession } = await import('./session.server')
+const { safeReturnTo } = await import('../lib/return-to')
 
 const url = 'https://portal.example.com/'
 
@@ -61,7 +62,7 @@ describe('safeReturnTo', () => {
 
   it('blocks anything that could leave the site', () => {
     for (const value of ['https://evil.example', '//evil.example', '/\\evil.example', 'account', '', null]) {
-      expect(safeReturnTo(value)).toBe('/')
+      expect(safeReturnTo(value)).toBe('/account')
     }
   })
 })

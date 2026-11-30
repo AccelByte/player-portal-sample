@@ -18,3 +18,12 @@ export function AuthLayout({ title, intro, children }: { title: string; intro?: 
     </main>
   )
 }
+
+/** AuthLayout with a placeholder, for a page's HydrateFallback. */
+export function AuthLayoutLoading({ title }: { title: string }) {
+  return (
+    <AuthLayout title={title}>
+      <div className="h-48 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" aria-label="Loading" />
+    </AuthLayout>
+  )
+}

@@ -1,23 +1,9 @@
 import { createContext, redirect, type RouterContextProvider } from 'react-router'
+import { safeReturnTo } from '~/lib/return-to'
 import { authenticate, createPkce, exchangeCode, refreshTokens, requestAuthorization, type TokenOutcome } from './iam.server'
-import {
-  clearSession,
-  readSession,
-  safeReturnTo,
-  saveTokens,
-  setCookieHeaders,
-  type AuthTokens,
-  type PendingSignIn
-} from './session.server'
+import { clearSession, readSession, saveTokens, setCookieHeaders, type AuthTokens, type PendingSignIn } from './session.server'
 
-/**
- * Who is signed in, for loaders and actions.
- *
- * Pages never force sign-in just to be viewed. Loaders call `getUser()`, which
- * may return null, and show a sign-in prompt in place where they need the
- * player's own data. Only actions (create, update, delete) call
- * `requireUser()`, which sends a signed-out visitor to sign in and back.
- */
+/** Who is signed in, for the /api proxy and the sign-in routes. */
 
 export type SignedInUser = {
   userId: string
@@ -87,19 +73,6 @@ export function getUser(context: Readonly<RouterContextProvider>): SignedInUser 
   return context.get(authContext).user
 }
 
-/** For actions: the signed-in user, or a redirect to sign in and come back. */
-export function requireUser(context: Readonly<RouterContextProvider>, request: Request): SignedInUser {
-  const user = getUser(context)
-  if (user) return user
-  const url = new URL(request.url)
-  throw redirect(`/login?returnTo=${encodeURIComponent(url.pathname + url.search)}`)
-}
-
-/** The sign-in page for a return path, for links and buttons. */
-export function signInHref(returnTo: string): string {
-  return `/login?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`
-}
-
 /**
  * Take the next step after IAM answered a token request during sign-in:
  * signed in, or show an error.
@@ -144,18 +117,17 @@ export async function beginSignIn(returnTo: string): Promise<PendingSignIn & { r
   }
 }
 
-/**
- * Check an email (or username) and password against a pending sign-in and take
- * the next step. Returns a redirect, or an error key for the page to show.
- */
+/** Check an email (or username) and password against a pending sign-in. */
 export async function signInWithPassword(
   pending: PendingSignIn,
   loginId: string,
   password: string
-): Promise<Response | { errorKey: string }> {
+): Promise<{ tokens: AuthTokens } | { errorKey: string }> {
   if (!pending.requestId) return { errorKey: 'expired' }
   const result = await authenticate({ loginId, password, requestId: pending.requestId })
   if (result.kind === 'error') return { errorKey: signInErrorKey(result.error, result.description) }
   if (result.state !== pending.state) return { errorKey: 'state' }
-  return continueSignIn(pending, await exchangeCode(result.code, pending.codeVerifier))
+  const outcome = await exchangeCode(result.code, pending.codeVerifier)
+  if (outcome.kind === 'error') return { errorKey: signInErrorKey(outcome.error, outcome.description) }
+  return { tokens: outcome.tokens }
 }

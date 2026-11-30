@@ -1,17 +1,18 @@
 import { UsersApi, UsersV4Api } from '@accelbyte/sdk-iam'
 import { useState, type FocusEvent, type SubmitEvent } from 'react'
 import { data, Form, Link, redirect, useNavigation } from 'react-router'
-import { AuthLayout } from '~/components/AuthLayout'
+import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
 import { SocialSignIn } from '~/components/SocialSignIn'
 import { Button } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { SelectField } from '~/components/ui/SelectField'
+import { ags, clientAuth, getMe } from '~/lib/ags'
+import { agsError } from '~/lib/ags-error'
+import { getCountries, getRegistrationConfig, getSocialPlatforms, getValidationRules, isAvailable } from '~/lib/iam-config'
+import { signIn } from '~/lib/sign-in'
 import { validateField, type FieldName, type ValidationRules } from '~/lib/validation'
-import { agsError, clientAuth, createAgsSdk } from '~/server/ags.server'
-import { beginSignIn, getUser, signInWithPassword } from '~/server/auth.server'
-import { getCountries, getRegistrationConfig, getSocialPlatforms, getValidationRules, isAvailable } from '~/server/iam-config.server'
 import type { Route } from './+types/register'
 
 export const meta: Route.MetaFunction = () => [{ title: 'Create an account · Player Portal' }]
@@ -29,24 +30,23 @@ type Values = {
 type FieldErrors = Partial<Record<keyof Values, string>>
 
 /** Guess the player's country from the browser language (en-GB → GB). */
-function countryFromLanguage(request: Request, codes: string[]): string {
-  const region = (request.headers.get('Accept-Language') ?? '').match(/^[a-z]{2,3}-([A-Z]{2})/)?.[1]
-  return region && codes.includes(region) ? region : codes.includes('US') ? 'US' : (codes[0] ?? '')
+function countryFromLanguage(codes: string[]): string {
+  const region = navigator.language.match(/^[a-z]{2,3}-([A-Z]{2})/)?.[1]
+  if (region && codes.includes(region)) return region
+  if (codes.includes('US')) return 'US'
+  return codes[0] ?? ''
 }
 
-export async function loader({ request, context }: Route.LoaderArgs) {
-  if (getUser(context)) throw redirect('/account')
-  const [config, rules, countries, socialPlatforms] = await Promise.all([
+export async function clientLoader() {
+  const [me, config, rules, countries, socialPlatforms] = await Promise.all([
+    getMe(),
     getRegistrationConfig(),
     getValidationRules(),
     getCountries(),
     getSocialPlatforms()
   ])
-  const defaultCountry = countryFromLanguage(
-    request,
-    countries.map(c => c.code)
-  )
-  return { config, rules, countries, defaultCountry, socialPlatforms }
+  if (me) throw redirect('/account')
+  return { config, rules, countries, defaultCountry: countryFromLanguage(countries.map(c => c.code)), socialPlatforms }
 }
 
 function readValues(form: FormData): Values {
@@ -74,7 +74,7 @@ function ageOf(dateOfBirth: string): number | null {
   return age
 }
 
-/** Every check that needs no network call. Runs in the browser and on the server. */
+/** Every check that needs no network call. */
 function checkValues(values: Values, rules: ValidationRules, usernameDisabled: boolean): FieldErrors {
   const errors: FieldErrors = {}
   const check = (field: FieldName, key: keyof Values) => {
@@ -94,40 +94,35 @@ function checkValues(values: Values, rules: ValidationRules, usernameDisabled: b
 /** IAM's errors for a wrong, used, expired or missing verification code. */
 const CODE_ERRORS = new Set([10136, 10137, 10138, 10152])
 
-export async function action({ request }: Route.ActionArgs) {
+export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData()
   const values = readValues(form)
-  const [config, rules] = await Promise.all([getRegistrationConfig(), getValidationRules()])
+  const config = await getRegistrationConfig()
 
-  // 1. Same checks as the browser, because the browser can't be trusted.
-  const fieldErrors = checkValues(values, rules, config.usernameDisabled)
-  if (Object.keys(fieldErrors).length > 0) return data({ fieldErrors, step: 'details' as const, error: null }, { status: 400 })
-
-  // 2. Taken usernames and display names.
+  // 1. Taken usernames and display names.
   const [usernameFree, displayNameFree] = await Promise.all([
     config.usernameDisabled ? true : isAvailable('username', values.username),
     config.uniqueDisplayNameEnabled ? isAvailable('uniqueDisplayName', values.displayName) : true
   ])
+  const fieldErrors: FieldErrors = {}
   if (!usernameFree) fieldErrors.username = 'This username is taken.'
   if (!displayNameFree) fieldErrors.displayName = 'This display name is taken.'
   if (Object.keys(fieldErrors).length > 0) return data({ fieldErrors, step: 'details' as const, error: null }, { status: 409 })
 
-  const sdk = createAgsSdk()
-
-  // 3. Email verification, when the namespace requires it: send a code first.
+  // 2. Email verification, when the namespace requires it: send a code first.
   if (config.mandatoryEmailVerification && !values.code) {
     try {
-      await UsersApi(sdk).createUserCodeRequest_v3({ emailAddress: values.email, languageTag: 'en-US' })
+      await UsersApi(ags()).createUserCodeRequest_v3({ emailAddress: values.email, languageTag: 'en-US' })
     } catch (error) {
       const { status, message } = agsError(error)
       return data({ fieldErrors: {}, step: 'details' as const, error: message }, { status })
     }
-    return data({ fieldErrors: {}, step: 'verify' as const, error: null })
+    return { fieldErrors: {}, step: 'verify' as const, error: null }
   }
 
-  // 4. Create the account.
+  // 3. Create the account.
   try {
-    await UsersV4Api(sdk, clientAuth()).createUser_v4({
+    await UsersV4Api(ags(), clientAuth()).createUser_v4({
       authType: 'EMAILPASSWD',
       emailAddress: values.email,
       password: values.password,
@@ -150,10 +145,9 @@ export async function action({ request }: Route.ActionArgs) {
     }
   }
 
-  // 5. Sign the new player in.
-  const signIn = await signInWithPassword(await beginSignIn('/account'), values.email, values.password)
-  if (signIn instanceof Response) return signIn
-  throw redirect('/login?returnTo=/account')
+  // 4. Sign the new player in.
+  const result = await signIn({ loginId: values.email, password: values.password, returnTo: '/account' })
+  throw redirect('returnTo' in result ? result.returnTo : '/login')
 }
 
 export default function Register({ loaderData, actionData }: Route.ComponentProps) {
@@ -280,4 +274,8 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
       </p>
     </AuthLayout>
   )
+}
+
+export function HydrateFallback() {
+  return <AuthLayoutLoading title="Create an account" />
 }

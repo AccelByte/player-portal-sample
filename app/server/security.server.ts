@@ -10,3 +10,8 @@ export function applySecurityHeaders(headers: Headers, isHttps: boolean): void {
   headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
 }
+
+/** True if a request came from this app's own pages, for POSTs to resource routes. */
+export function isSameOrigin(request: Request, appUrl: URL): boolean {
+  return request.headers.get('Origin') === appUrl.origin
+}

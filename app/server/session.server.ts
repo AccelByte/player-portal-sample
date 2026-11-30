@@ -122,14 +122,3 @@ export function setCookieHeaders(cookies: string[], headers = new Headers()): He
   for (const cookie of cookies) headers.append('Set-Cookie', cookie)
   return headers
 }
-
-/**
- * A path on this site to redirect to, or "/" if `value` is anything else.
- * Blocks open redirects such as "//evil.example" or "https://evil.example".
- */
-export function safeReturnTo(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
-    return '/'
-  }
-  return value
-}

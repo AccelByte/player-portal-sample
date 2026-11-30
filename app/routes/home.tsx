@@ -1,23 +1,40 @@
-import { Suspense } from 'react'
-import { Await, Form } from 'react-router'
+import { UsersApi } from '@accelbyte/sdk-iam'
+import { Form } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Card, CardTitle } from '~/components/ui/Card'
+import { ags, getMe } from '~/lib/ags'
 import { useSubmitting } from '~/lib/pending'
-import { getUser } from '~/server/auth.server'
-import { getLinkedPlatformName } from '~/server/player.server'
 import type { Route } from './+types/home'
 
 export const meta: Route.MetaFunction = () => [{ title: 'Player Portal' }, { name: 'description', content: 'Manage your account.' }]
 
-export function loader({ context }: Route.LoaderArgs) {
-  const user = getUser(context)
-  // Only send the browser what the page needs. Never the session or tokens.
-  if (!user) return { signedIn: false, displayName: null }
-  // A name from the linked platform is streamed, so the page doesn't wait for IAM.
-  return { signedIn: true, displayName: user.displayName || getLinkedPlatformName(user) }
+export async function clientLoader() {
+  const me = await getMe()
+  if (!me) return { me: null, platforms: [] }
+  // A headless account has no name of its own; the linked platform account usually does.
+  if (me.uniqueDisplayName || me.displayName) return { me, platforms: [] }
+  const { data } = await UsersApi(ags())
+    .getPlatforms_ByUserId_v3(me.userId)
+    .catch(() => ({ data: { data: [] } }))
+  return { me, platforms: data.data }
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
+  const { me, platforms } = loaderData
+  const name = me ? me.uniqueDisplayName || me.displayName || platforms.find(p => p.displayName)?.displayName : null
+  return (
+    <HomeCard signedIn={Boolean(me)}>
+      {me ? <p className="m-0 w-full text-secondary">{name ? `Signed in as ${name}.` : "You're signed in."}</p> : null}
+    </HomeCard>
+  )
+}
+
+export function HydrateFallback() {
+  return <HomeCard signedIn={null} />
+}
+
+/** `signedIn` is null while the first page load asks AGS. */
+function HomeCard({ signedIn, children }: { signedIn: boolean | null; children?: React.ReactNode }) {
   const signingOut = useSubmitting({ action: '/logout' })
   return (
     <main className="mx-auto grid min-h-dvh max-w-(--ab-width-form) content-center gap-8 px-(--ab-gutter) py-16">
@@ -25,30 +42,26 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <Card>
         <CardTitle>Player Portal</CardTitle>
         <p className="m-0 text-secondary">Sign in to manage your account, linked platforms, codes and privacy settings.</p>
-        {loaderData.signedIn ? (
+        {signedIn === null ? <div className="h-11 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" /> : null}
+        {signedIn === true ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="m-0 w-full text-secondary">
-              <Suspense fallback="You're signed in.">
-                <Await resolve={loaderData.displayName} errorElement="You're signed in.">
-                  {name => (name ? `Signed in as ${name}.` : "You're signed in.")}
-                </Await>
-              </Suspense>
-            </p>
+            {children}
             <ButtonLink to="/account">Go to your account</ButtonLink>
-            <Form method="post" action="/logout">
+            <Form method="post" action="/logout" reloadDocument>
               <Button type="submit" variant="secondary" loading={signingOut}>
                 Sign out
               </Button>
             </Form>
           </div>
-        ) : (
+        ) : null}
+        {signedIn === false ? (
           <div className="flex flex-wrap gap-3">
             <ButtonLink to="/login">Sign in</ButtonLink>
             <ButtonLink to="/register" variant="secondary">
               Create an account
             </ButtonLink>
           </div>
-        )}
+        ) : null}
       </Card>
     </main>
   )

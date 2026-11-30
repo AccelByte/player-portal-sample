@@ -56,7 +56,10 @@ Entitlements and wallet view, MFA setup/management, ban status display, localiza
 **Pattern:** backend-for-frontend (BFF), stateless: no database, no Redis.
 
 ```
-Browser ──(HttpOnly session cookie)──▶ Sample app server (loaders/actions)
+Browser (clientLoader/clientAction + AGS SDK)
+   │  /api/<AGS path>, HttpOnly session cookie
+   ▼
+Sample app server: /api proxy, /auth/* sign-in routes, refresh middleware
                                               │  cookie holds { access, refresh, expiry }
                                               │  public IAM client, auth code + PKCE run by the server
                                               ▼
@@ -64,10 +67,11 @@ Browser ──(HttpOnly session cookie)──▶ Sample app server (loaders/acti
                                             calls carry Authorization: Bearer <access token>
 ```
 
-- **AGS SDK:** the official TypeScript SDK, used on the server only: `@accelbyte/sdk` 4.3.4, `@accelbyte/sdk-iam` 6.3.7, `@accelbyte/sdk-platform` 6.3.7, `@accelbyte/sdk-gdpr` 5.3.7, `@accelbyte/sdk-basic` 6.2.9 (latest on npm, 2026-11-24). Fall back to plain `fetch` only where the SDK gets in the way of server-side use. Prove this in M0.
+- **AGS SDK:** the official TypeScript SDK, used in the browser (through the `/api` proxy) and on the server (sign-in): `@accelbyte/sdk` 4.3.4, `@accelbyte/sdk-iam` 6.3.7, `@accelbyte/sdk-platform` 6.3.7, `@accelbyte/sdk-gdpr` 5.3.7, `@accelbyte/sdk-basic` 6.2.9 (latest on npm, 2026-11-24). Fall back to plain `fetch` only where the SDK gets in the way.
 - **Session:** the tokens go in HttpOnly cookies as they are (no encryption, no secret): `session_access` (expires a minute before the token, so its absence triggers a refresh), `session_refresh`, and `session_signin` for a sign-in in progress. One token per cookie keeps each under 4 KB. Page scripts never read them. Encrypting would not stop a stolen cookie being replayed, and IAM sets its own token cookies the same way. The server treats the cookie as browser input: AGS validates the token, `returnTo` is checked against open redirects, and no user ID is stored beside the token. No store, so it runs on any host, serverless included. Trade-off: a session can't be killed server-side, only by revoking its tokens at IAM (sign-out does this).
 - **IAM client:** Public, no secret. The tokens never leave the server, so a confidential client added little, and a public one removes the leaked-secret and admin-permission risks.
-- **No browser → AGS calls.** Everything goes through loaders and actions. So no CORS setup is needed on the namespace, and IAM's Referer check never triggers.
+- **Browser → `/api` proxy → AGS (decided 2026-11-30).** Pages run without SSR data: `clientLoader` and `clientAction` call AGS with the SDK at `baseURL: <origin>/api`. The proxy (`app/server/proxy.server.ts`) adds `Authorization: Bearer` from the session cookie and returns AGS's status and body unchanged, so the network tab shows AGS's own JSON (React Router's turbo-stream `.data` responses are unreadable). Logic lives in the browser. AGS still sees only server calls, so no CORS setup is needed and IAM's Referer check never triggers. Every path is forwarded; AGS checks the token's permissions. Writes need a same-origin `Origin`.
+- **Sign-in stays on the server** because it needs the PKCE verifier and sets the cookies: `/auth/start`, `/auth/callback`, `/auth/platform/:id`, `/logout`, and `/auth/password`, which takes an email and password and answers `{ returnTo }` or `{ error }` as JSON. The sign-in, registration and reset-password pages call it.
 
 ### Facts from `justice-iam-service` this design relies on
 
@@ -82,11 +86,11 @@ Browser ──(HttpOnly session cookie)──▶ Sample app server (loaders/acti
 1. **Sign in (authorization code + PKCE, public client)**
    One `/login` page acts as a real Login Website and has two ways in. Both end in the same form and action:
    1. **Redirect from IAM (the primary flow, the Login Website role).** `/auth/start` creates the `state` and PKCE verifier, stores them in a short-lived pre-session, and redirects the browser to `GET /iam/v3/oauth/authorize`. IAM redirects to the studio's login website, which is our `/login?request_id=…`, and the page uses that `request_id`. This needs the studio's custom login website URL set to `https://<host>/login/`, which is not in prod yet. The trailing slash matters: IAM appends `reset-password` to it for the reset email link.
-   2. **No `request_id` in the URL (fallback, needed in prod today).** If a player opens `/login` directly, or IAM is still sending browsers to the AccelByte login site, the `/login` loader starts the authorize request from the server. It creates `state` + PKCE the same way, calls `GET /iam/v3/oauth/authorize` without following the redirect, and takes the `request_id` from the `Location` header.
-   3. The `/login` action posts the credentials to IAM `POST /iam/v3/authenticate` (with `request_id`), from the server, and reads `code` from IAM's redirect. A 2FA or login-queue answer becomes an error message (both are cut from v1).
+   2. **No `request_id` in the URL (fallback, needed in prod today).** If a player opens `/login` directly, or IAM is still sending browsers to the AccelByte login site, `/auth/password` starts the authorize request from the server when the form is posted. It creates `state` + PKCE the same way, calls `GET /iam/v3/oauth/authorize` without following the redirect, and takes the `request_id` from the `Location` header.
+   3. `/auth/password` posts the credentials to IAM `POST /iam/v3/authenticate` (with `request_id`), from the server, and reads `code` from IAM's redirect. A 2FA or login-queue answer becomes an error message (both are cut from v1).
    4. `/auth/callback` checks `state`, exchanges `code` + verifier at `/iam/v3/oauth/token`, stores the tokens, sets the cookie and redirects into the portal.
 2. **Social login:** `/login` offers the platform buttons and sends the browser to IAM `GET /iam/v3/oauth/platforms/{platformId}/authorize?request_id=…`. IAM handles the platform callback and returns to `/auth/callback` with a code. "Not linked" and "create account" outcomes go to the register or link screens. **Verify in M3:** some of these outcomes may redirect to the login website, which is the AccelByte login site in prod today. If so, use the platform token grant from the server for those platforms instead (as type-so-fast does for Google). Decided 2026-11-24: Google also goes through IAM's redirect, like every other platform, because that's how a Login Website normally works. The ID-token flow type-so-fast uses is not the default (see section 9 for the setup it needs instead).
-3. **Registration:** a server action creates the user (IAM v4 public users), runs email verification by code, then signs the player in.
+3. **Registration:** the page creates the user through the proxy (IAM v4 public users, with the public client's Basic auth), runs email verification by code, then signs the player in through `/auth/password`.
 4. **Refresh:** done on the server, in the root middleware, so each request refreshes at most once (React Router's single fetch sends one request per navigation). Replace both tokens and treat a failed refresh as signed out. IAM revokes a used refresh token, so two parallel requests both refreshing would sign the player out: refresh a little before expiry, and keep an in-process lock keyed by refresh token for same-instance races.
 5. **Sign out:** revoke the token at IAM (`/iam/v3/oauth/revoke`), delete the session and clear the cookie.
 
@@ -184,7 +188,7 @@ An AGS CLI script (or step-by-step commands) in `scripts/` sets up steps 2–4 w
 | M5 | Redeem code, GDPR deletion and data download |
 | M6 | README, AGS setup script, deploy guides, security test pass, demo deployment, publish to GitHub |
 
-**Next (2026-11-26):** make responses readable for developers trying the sample. React Router returns loader and action data from `.data` requests as turbo-stream (a flat array with references by index), which can't be switched to JSON and is hard to read in the network tab. Goal: plain JSON in the browser's network tab, with no React DevTools needed. Likely route: resource routes that return `Response.json(...)`, with the pages calling them. Check first how React Router 8 sends a resource route's response to `useFetcher` and forms (as is, or wrapped in turbo-stream). Approach to be agreed first.
+**Done 2026-11-30:** readable responses. Pages call AGS through the `/api` proxy and get AGS's raw JSON (see section 4).
 
 ## 12. Notes from M0
 

@@ -1,4 +1,4 @@
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router'
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router'
 import type { Route } from './+types/root'
 import { authContext, loadAuth } from './server/auth.server'
 import { getEnv } from './server/env.server'
@@ -26,6 +26,14 @@ export const middleware: Route.MiddlewareFunction[] = [
   }
 ]
 
+export function loader() {
+  const { agsNamespace, agsClientId } = getEnv()
+  return { agsNamespace, agsClientId }
+}
+
+// These never change, so don't ask the server again on navigations.
+export const shouldRevalidate = () => false
+
 export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/favicon.png', type: 'image/png' },
   {
@@ -38,11 +46,15 @@ export const links: Route.LinksFunction = () => [
 ]
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const root = useRouteLoaderData<typeof loader>('root')
   return (
     <html lang="en" data-ab-theme="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Read by app/lib/ags.ts. */}
+        {root ? <meta name="ags-namespace" content={root.agsNamespace} /> : null}
+        {root ? <meta name="ags-client-id" content={root.agsClientId} /> : null}
         <Meta />
         <Links />
       </head>

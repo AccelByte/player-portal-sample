@@ -1,8 +1,9 @@
 import { redirect } from 'react-router'
+import { safeReturnTo } from '~/lib/return-to'
 import { beginSignIn, getUser } from '~/server/auth.server'
 import { isSocialPlatform } from '~/server/iam-config.server'
 import { platformAuthorizeUrl } from '~/server/iam.server'
-import { readSession, safeReturnTo, savePendingSignIn, setCookieHeaders } from '~/server/session.server'
+import { readSession, savePendingSignIn, setCookieHeaders } from '~/server/session.server'
 import type { Route } from './+types/auth.platform'
 
 /**

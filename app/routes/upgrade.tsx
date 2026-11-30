@@ -1,14 +1,14 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { data, Form, redirect, useNavigation } from 'react-router'
-import { AuthLayout } from '~/components/AuthLayout'
+import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
 import { Button } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
+import { ags, getMe } from '~/lib/ags'
+import { agsError } from '~/lib/ags-error'
+import { getConfigFlag, getValidationRules } from '~/lib/iam-config'
 import { validateField } from '~/lib/validation'
-import { agsError, createAgsSdk } from '~/server/ags.server'
-import { getUser, requireUser, signInHref } from '~/server/auth.server'
-import { getRegistrationConfig, getValidationRules } from '~/server/iam-config.server'
 import type { Route } from './+types/upgrade'
 
 /**
@@ -21,20 +21,15 @@ import type { Route } from './+types/upgrade'
 
 export const meta: Route.MetaFunction = () => [{ title: 'Add an email and password · Player Portal' }]
 
-export async function loader({ context }: Route.LoaderArgs) {
-  const user = getUser(context)
-  if (!user) throw redirect(signInHref('/upgrade'))
-  const { data: me } = await UsersApi(createAgsSdk({ accessToken: user.accessToken })).getUsersMe_v3()
-  // Already a full account: nothing to upgrade.
+export async function clientLoader() {
+  const [me, rules, needsDisplayName] = await Promise.all([getMe(), getValidationRules(), getConfigFlag('uniqueDisplayNameEnabled')])
+  if (!me) throw redirect('/login?returnTo=%2Fupgrade')
   if (me.emailAddress) throw redirect('/account')
-  const [rules, config] = await Promise.all([getValidationRules(), getRegistrationConfig()])
-  // A namespace with unique display names requires one to upgrade.
-  return { rules, needsDisplayName: config.uniqueDisplayNameEnabled }
+  return { rules, needsDisplayName }
 }
 
-export async function action({ request, context }: Route.ActionArgs) {
-  const user = requireUser(context, request)
-  const users = UsersApi(createAgsSdk({ accessToken: user.accessToken }))
+export async function clientAction({ request }: Route.ClientActionArgs) {
+  const users = UsersApi(ags())
   const form = await request.formData()
   const email = String(form.get('email') ?? '').trim()
   const password = String(form.get('password') ?? '')
@@ -53,7 +48,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       const { status, message } = agsError(error)
       return data({ step: 'details' as const, error: message, sent: false }, { status })
     }
-    return data({ step: 'verify' as const, error: null, sent: form.get('intent') === 'resend' })
+    return { step: 'verify' as const, error: null, sent: form.get('intent') === 'resend' }
   }
 
   // Step 2: upgrade with the code.
@@ -129,4 +124,8 @@ export default function Upgrade({ loaderData, actionData }: Route.ComponentProps
       </Form>
     </AuthLayout>
   )
+}
+
+export function HydrateFallback() {
+  return <AuthLayoutLoading title="Add an email and password" />
 }

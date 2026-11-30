@@ -1,6 +1,7 @@
 import { redirect } from 'react-router'
+import { safeReturnTo } from '~/lib/return-to'
 import { authorizeUrl, createPkce } from '~/server/iam.server'
-import { safeReturnTo, savePendingSignIn, setCookieHeaders } from '~/server/session.server'
+import { savePendingSignIn, setCookieHeaders } from '~/server/session.server'
 import type { Route } from './+types/auth.start'
 
 /**

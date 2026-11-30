@@ -1,8 +1,8 @@
 import { Form, Link, NavLink, Outlet } from 'react-router'
 import { Button } from '~/components/ui/Button'
 import { cx } from '~/components/ui/cx'
+import { getMe } from '~/lib/ags'
 import { useSubmitting } from '~/lib/pending'
-import { getUser } from '~/server/auth.server'
 import type { Route } from './+types/account-layout'
 
 /** The account area's sections. Add a page here and in routes.ts. */
@@ -11,15 +11,31 @@ const NAV = [
   { to: '/account/linked-accounts', label: 'Linked accounts' }
 ]
 
-export function loader({ context }: Route.LoaderArgs) {
-  const user = getUser(context)
-  return { signedIn: Boolean(user) }
+/** Shares its /users/me request with the page's loader. */
+export async function clientLoader() {
+  return { signedIn: Boolean(await getMe()) }
+}
+
+export default function AccountLayout({ loaderData }: Route.ComponentProps) {
+  return (
+    <Shell signedIn={loaderData.signedIn}>
+      <Outlet />
+    </Shell>
+  )
+}
+
+/** Shown while the first page load asks AGS who is signed in. */
+export function HydrateFallback() {
+  return (
+    <Shell signedIn={false}>
+      <div className="h-40 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" aria-label="Loading" />
+    </Shell>
+  )
 }
 
 /** Shell for the account pages: a top bar, a narrow sidebar and the page. */
-export default function AccountLayout({ loaderData }: Route.ComponentProps) {
+function Shell({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
   const signingOut = useSubmitting({ action: '/logout' })
-  const { signedIn } = loaderData
 
   return (
     <div className="min-h-dvh">
@@ -29,7 +45,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
             <img src="/logo.svg" alt="AccelByte" width={130} height={28} />
           </Link>
           {signedIn ? (
-            <Form method="post" action="/logout">
+            <Form method="post" action="/logout" reloadDocument>
               <Button type="submit" variant="secondary" size="sm" loading={signingOut}>
                 Sign out
               </Button>
@@ -63,9 +79,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
         ) : (
           <div className="hidden md:block" />
         )}
-        <main className="grid min-w-0 content-start gap-6">
-          <Outlet />
-        </main>
+        <main className="grid min-w-0 content-start gap-6">{children}</main>
       </div>
     </div>
   )

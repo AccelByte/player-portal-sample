@@ -23,7 +23,7 @@ export function SocialSignIn({ platforms, returnTo }: { platforms: WebLoginPlatf
   }, [])
 
   if (platforms.length === 0) return null
-  const query = returnTo === '/' ? '' : `?returnTo=${encodeURIComponent(returnTo)}`
+  const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''
 
   return (
     <div className="grid gap-5">

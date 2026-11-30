@@ -1,15 +1,16 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { useState, type SubmitEvent } from 'react'
 import { data, Form, Link, redirect, useNavigation } from 'react-router'
-import { AuthLayout } from '~/components/AuthLayout'
+import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
 import { Button } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
+import { ags, getMe } from '~/lib/ags'
+import { agsError } from '~/lib/ags-error'
+import { getValidationRules } from '~/lib/iam-config'
+import { signIn } from '~/lib/sign-in'
 import { validateField, type ValidationRules } from '~/lib/validation'
-import { agsError, createAgsSdk } from '~/server/ags.server'
-import { beginSignIn, getUser, signInWithPassword } from '~/server/auth.server'
-import { getValidationRules } from '~/server/iam-config.server'
 import type { Route } from './+types/forgot-password'
 
 /**
@@ -29,12 +30,13 @@ export const meta: Route.MetaFunction = () => [{ title: 'Reset your password · 
 type Step = 'email' | 'reset'
 type FieldErrors = Partial<Record<'email' | 'code' | 'password', string>>
 
-export async function loader({ request, context }: Route.LoaderArgs) {
-  if (getUser(context)) throw redirect('/account')
+export async function clientLoader({ request }: Route.ClientLoaderArgs) {
+  const [me, rules] = await Promise.all([getMe(), getValidationRules()])
+  if (me) throw redirect('/account')
   const url = new URL(request.url)
   const email = url.searchParams.get('email') ?? url.searchParams.get('login_id') ?? ''
   const code = url.searchParams.get('code') ?? ''
-  return { rules: await getValidationRules(), email, code, step: (email && code ? 'reset' : 'email') as Step }
+  return { rules, email, code, step: (email && code ? 'reset' : 'email') as Step }
 }
 
 function checkReset(values: { code: string; password: string }, rules: ValidationRules): FieldErrors {
@@ -45,46 +47,36 @@ function checkReset(values: { code: string; password: string }, rules: Validatio
   return errors
 }
 
-export async function action({ request }: Route.ActionArgs) {
+export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData()
   const email = String(form.get('email') ?? '').trim()
-  const intent = form.get('intent') === 'reset' ? 'reset' : 'send'
-  const sdk = createAgsSdk()
-  const rules = await getValidationRules()
+  const users = UsersApi(ags())
 
-  if (intent === 'send') {
-    const emailError = validateField('email', email, rules)
-    if (emailError)
-      return data({ step: 'email' as Step, email, fieldErrors: { email: emailError } as FieldErrors, error: null }, { status: 400 })
+  if (form.get('intent') !== 'reset') {
     try {
-      await UsersApi(sdk).createUserForgot_ByNS_v3({ emailAddress: email, languageTag: 'en-US' })
+      await users.createUserForgot_ByNS_v3({ emailAddress: email, languageTag: 'en-US' })
     } catch (error) {
       const { status, message } = agsError(error)
       // An unknown email (404) goes on to the next step like a known one, so
       // the page doesn't tell anyone which emails have an account.
-      if (status !== 404) return data({ step: 'email' as Step, email, fieldErrors: {}, error: message }, { status })
+      if (status !== 404) return data({ step: 'email' as Step, email, fieldErrors: {} as FieldErrors, error: message }, { status })
     }
-    return data({ step: 'reset' as Step, email, fieldErrors: {}, error: null })
+    return { step: 'reset' as Step, email, fieldErrors: {} as FieldErrors, error: null }
   }
 
-  // intent === 'reset'
-  const values = { code: String(form.get('code') ?? '').replace(/\s+/g, ''), password: String(form.get('password') ?? '') }
-  const fieldErrors = checkReset(values, rules)
-  if (!email) return data({ step: 'email' as Step, email, fieldErrors: {}, error: 'Enter your email first.' }, { status: 400 })
-  if (Object.keys(fieldErrors).length > 0) return data({ step: 'reset' as Step, email, fieldErrors, error: null }, { status: 400 })
-
+  const code = String(form.get('code') ?? '').replace(/\s+/g, '')
+  const password = String(form.get('password') ?? '')
   try {
-    await UsersApi(sdk).createUserReset_v3({ emailAddress: email, code: values.code, newPassword: values.password })
+    await users.createUserReset_v3({ emailAddress: email, code, newPassword: password })
   } catch (error) {
     const { status, message } = agsError(error)
-    return data({ step: 'reset' as Step, email, fieldErrors: {}, error: message }, { status })
+    return data({ step: 'reset' as Step, email, fieldErrors: {} as FieldErrors, error: message }, { status })
   }
 
-  // Sign the player in with the new password. If that can't finish here (2FA,
-  // for example), the sign-in page explains and they sign in again.
-  const signIn = await signInWithPassword(await beginSignIn('/account'), email, values.password)
-  if (signIn instanceof Response) return signIn
-  throw redirect('/login?notice=password-reset&returnTo=/account')
+  // Sign in with the new password. If that can't finish here (2FA, for
+  // example), the sign-in page explains and they sign in again.
+  const result = await signIn({ loginId: email, password, returnTo: '/account' })
+  throw redirect('returnTo' in result ? result.returnTo : '/login?notice=password-reset')
 }
 
 export default function ForgotPassword({ loaderData, actionData }: Route.ComponentProps) {
@@ -178,4 +170,8 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
       </p>
     </AuthLayout>
   )
+}
+
+export function HydrateFallback() {
+  return <AuthLayoutLoading title="Reset your password" />
 }
