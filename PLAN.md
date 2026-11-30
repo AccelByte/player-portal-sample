@@ -1,6 +1,6 @@
 # Player Portal Sample — Plan
 
-Status: M2 done, 2026-11-25. Owner: Rayhan.
+Status: M3 done, 2026-11-30. Owner: Rayhan.
 Origin: Slack thread with William Wu (#C0CAB50EHB3, 2026-11-24).
 
 ## 1. Goal
@@ -183,7 +183,7 @@ An AGS CLI script (or step-by-step commands) in `scripts/` sets up steps 2–4 w
 | M0 | Scaffold (React Router v8, Tailwind v4, tokens), env config, AGS TS SDK proven server-side, HttpOnly cookie session, security headers. **Done 2026-11-24.** |
 | M1 | Sign in / sign out end to end (authorize → `/login` → callback → portal), refresh with lock. **Done.** |
 | M2 | Registration with email verification, forgot/reset password. **Done 2026-11-25.** |
-| M3 | Social login + account linking/unlinking (headless accounts can't unlink), headless account upgrade |
+| M3 | Social login + account linking/unlinking (headless accounts can't unlink), headless account upgrade. **Done.** |
 | M4 | Account management (profile, password, email) |
 | M5 | Redeem code, GDPR deletion and data download |
 | M6 | README, AGS setup script, deploy guides, security test pass, demo deployment, publish to GitHub |
