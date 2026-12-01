@@ -2,11 +2,8 @@ import { AccelByte, type AccelByteSDK } from '@accelbyte/sdk'
 import { getEnv, getRedirectUri } from './env.server'
 
 /**
- * The one place this app talks to AGS.
- *
- * Every call to AGS happens on the server, in a loader or an action, using the
- * official AccelByte TypeScript SDK. The browser never calls AGS directly and
- * never sees a token, so the namespace needs no CORS setup.
+ * The AGS SDK for server code: sign-in, refresh and the health check. Pages
+ * use app/lib/ags.ts, which goes through the /api proxy.
  *
  * Usage:
  *   const sdk = createAgsSdk({ accessToken });

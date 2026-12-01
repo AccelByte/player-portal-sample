@@ -110,3 +110,7 @@ turns these on, add them yourself:
 - Tokens are in HttpOnly cookies, sent only to this app. The server never
   trusts the cookie's contents for anything AGS doesn't check itself.
 - The `/api` proxy accepts writes only from this app's own origin.
+- IAM locks an account after too many failed sign-ins, but this app doesn't
+  rate-limit requests itself. In production, rate-limit `/auth/password` and
+  the `/api` paths used by registration and forgot password at your host or
+  proxy, for example Vercel's firewall rules or nginx `limit_req`.
