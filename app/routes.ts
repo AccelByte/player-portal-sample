@@ -11,7 +11,9 @@ export default [
   layout('routes/account-layout.tsx', [
     route('account', 'routes/account.tsx'),
     route('account/linked-accounts', 'routes/linked.tsx'),
-    route('account/password', 'routes/password.tsx')
+    route('account/password', 'routes/password.tsx'),
+    route('account/redeem', 'routes/redeem.tsx'),
+    route('account/privacy', 'routes/privacy.tsx')
   ]),
   route('upgrade', 'routes/upgrade.tsx'),
   route('auth/start', 'routes/auth.start.ts'),

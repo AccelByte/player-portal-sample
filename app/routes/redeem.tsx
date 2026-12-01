@@ -1,0 +1,103 @@
+import { FulfillmentApi, type FulfillmentResult } from '@accelbyte/sdk-platform'
+import { useEffect, useRef } from 'react'
+import { data, useFetcher } from 'react-router'
+import { Button, ButtonLink } from '~/components/ui/Button'
+import { Callout } from '~/components/ui/Callout'
+import { Card, CardTitle } from '~/components/ui/Card'
+import { Field } from '~/components/ui/Field'
+import { ags, getMe } from '~/lib/ags'
+import { agsError } from '~/lib/ags-error'
+import type { Route } from './+types/redeem'
+
+/** Redeem a code from a Platform campaign and list what it granted. */
+
+export const meta: Route.MetaFunction = () => [{ title: 'Redeem code · Player Portal' }]
+
+export async function clientLoader() {
+  return { signedIn: Boolean(await getMe()) }
+}
+
+export async function clientAction({ request }: Route.ClientActionArgs) {
+  const form = await request.formData()
+  const code = String(form.get('code') ?? '').trim()
+  if (!code) return data({ granted: null, error: 'Enter a code.' }, { status: 400 })
+  const me = await getMe()
+  if (!me) return data({ granted: null, error: 'Sign in to redeem a code.' }, { status: 401 })
+  try {
+    const { data: result } = await FulfillmentApi(ags()).createFulfillmentCode_ByUserId(me.userId, { code })
+    return { granted: grantedItems(result), error: null }
+  } catch (error) {
+    const { status, message } = agsError(error)
+    return data({ granted: null, error: message }, { status })
+  }
+}
+
+/** One line per item, currency or subscription the code granted. */
+function grantedItems(result: FulfillmentResult): string[] {
+  const items = (result.entitlementSummaries ?? []).map(e => e.name || e.itemId || 'An item')
+  const credits = (result.creditSummaries ?? []).map(c => `${c.amount} ${c.currencyCode ?? ''}`.trim())
+  const subscriptions = (result.subscriptionSummaries ?? []).map(s => `Subscription ${s.itemId}`)
+  return [...items, ...credits, ...subscriptions]
+}
+
+export default function Redeem({ loaderData }: Route.ComponentProps) {
+  const fetcher = useFetcher<typeof clientAction>()
+  const formRef = useRef<HTMLFormElement>(null)
+  const result = fetcher.state === 'idle' ? fetcher.data : null
+  const granted = result?.granted
+
+  // Clear the code once it's redeemed, ready for the next one.
+  useEffect(() => {
+    if (granted) formRef.current?.reset()
+  }, [granted])
+
+  if (!loaderData.signedIn) {
+    return (
+      <Card>
+        <CardTitle>Sign in to redeem a code</CardTitle>
+        <div>
+          <ButtonLink to="/login?returnTo=%2Faccount%2Fredeem">Sign in</ButtonLink>
+        </div>
+      </Card>
+    )
+  }
+
+  return (
+    <>
+      <h1 className="m-0 text-(length:--ab-font-size-32)">Redeem code</h1>
+      <Card>
+        {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
+        {granted ? (
+          <Callout tone="success">
+            Code redeemed.
+            {granted.length > 0 ? (
+              <>
+                {' '}
+                You got:
+                <ul className="mt-2 mb-0 pl-5">
+                  {granted.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </Callout>
+        ) : null}
+        <fetcher.Form ref={formRef} method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
+          <Field
+            label="Code"
+            name="code"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            required
+            className="[&_input]:font-mono [&_input]:tracking-[0.1em]"
+          />
+          <Button type="submit" loading={fetcher.state !== 'idle'}>
+            Redeem
+          </Button>
+        </fetcher.Form>
+      </Card>
+    </>
+  )
+}
