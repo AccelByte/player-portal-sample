@@ -9,53 +9,65 @@ secret to configure.
 
 ## What it covers
 
-| Area | Pages |
-|---|---|
-| Sign-in | Email or username and password, social login, registration with email verification, forgot and reset password, sign out |
-| Account | Profile (display name, country), change email, change password |
-| Linked accounts | List, link and unlink platforms. A headless account (platform sign-in only) can't unlink, and can add an email and password instead |
-| Items | Owned items (entitlements) and virtual currency balances |
-| Redeem code | Redeem a campaign code and see what it granted |
-| Privacy | Request and download a copy of your data, delete your account or cancel the deletion |
+| Area | Pages | AGS docs |
+|---|---|---|
+| Sign-in | Email or username and password, social login, registration with email verification, forgot and reset password, sign out | [Authentication](https://docs.accelbyte.io/gaming-services/modules/foundations/identity-access/authentication/), [Account integration](https://docs.accelbyte.io/gaming-services/modules/foundations/identity-access/authentication/account-integration/), [Email verification](https://docs.accelbyte.io/gaming-services/modules/foundations/identity-access/accounts/mandatory-email-verification/) |
+| Account | Profile (display name, country), change email, change password | |
+| Linked accounts | List, link and unlink platforms. A headless account (platform sign-in only) can't unlink, and can add an email and password instead | [How accounts work](https://docs.accelbyte.io/gaming-services/modules/foundations/identity-access/accounts/how-account-works/) |
+| Items | Owned items (entitlements) and virtual currency balances | [Entitlements](https://docs.accelbyte.io/gaming-services/modules/online/store-catalog/entitlements/manage-entitlements/), [Wallets](https://docs.accelbyte.io/gaming-services/modules/online/wallets-payments/wallets/manage-wallet/) |
+| Redeem code | Redeem a campaign code and see what it granted | [Code redemption](https://docs.accelbyte.io/gaming-services/modules/online/store-catalog/code-redemption/setup-code-redemptions/) |
+| Privacy | Request and download a copy of your data, delete your account or cancel the deletion | [Data portability and erasure](https://docs.accelbyte.io/gaming-services/modules/foundations/legal/manage-user-data-portability-and-erasure/) |
 
-Pages render signed out. Only the actions need a signed-in player.
+Every page uses the [AccelByte Web SDK](https://docs.accelbyte.io/gaming-services/knowledge-base/interfaces-sdks/).
+
+Signed-out players aren't redirected to sign in: each account page shows a
+sign-in prompt instead.
 
 ## Quick start
 
-Requirements: Node 22.22 or later.
+Requirements: Node 22.22 or later, and the
+[AGS CLI](https://github.com/AccelByte/accelbyte-ags-cli) 0.5.6 or later for the
+setup scripts.
 
 1. Install dependencies: `npm install`
-2. Create the IAM client and `.env`. With the
-   [AGS CLI](https://github.com/AccelByte/ags-cli) signed in (`ags auth login`)
-   as an admin of your namespace:
+2. Sign in to the AGS CLI as an admin of your studio namespace: `ags auth login`
+3. Create the IAM client and `.env`:
 
    ```sh
-   scripts/create-iam-client.sh <your-namespace> http://localhost:5173
+   scripts/create-iam-client.sh <your-studio-namespace> http://localhost:5173
    ```
 
-   Or create a **Public** client in the Admin Portal with redirect URI
-   `http://localhost:5173/auth/callback`, then copy `.env.example` to `.env`
-   and fill it in.
-3. Check the setup: `npm run check:ags`
-4. Run it: `npm run dev`, then open http://localhost:5173
+   Or [create a **Public** client](https://docs.accelbyte.io/gaming-services/modules/foundations/identity-access/how-to/permissions/create-iam-client/)
+   in the Admin Portal with redirect URI `http://localhost:5173/auth/callback`,
+   then copy `.env.example` to `.env` and fill it in.
+4. Check the setup: `npm run check:ags`
+5. Run it: `npm run dev`, then open http://localhost:5173
 
 ## Optional AGS setup
 
 Each feature works on its own. Set up the ones you want to try.
 
+- **Email.** Registration, email changes, forgot password and privacy
+  requests email the player. Without your own
+  [email sender](https://docs.accelbyte.io/gaming-services/getting-started/shared-cloud/email-configuration/),
+  AGS sends them from its default name and address. To send from your own
+  domain, run
+  `npx tsx scripts/create-email-sender.ts <your-studio-namespace> no-reply@yourdomain.com "Your Studio"`.
+  It prints DNS records that **you add to your domain yourself**. Run it again
+  once they're in, and it verifies the domain.
 - **Social login and linking.** Configure the platform's credentials in the
-  namespace for web login. For Google, set the Redirect URI to
+  studio namespace for web login. For Google, set the Redirect URI to
   `<AGS base URL>/iam/v3/platforms/google/authenticate`, and add that address
-  to the Authorized redirect URIs in Google Cloud Console.
+  to the Authorized redirect URIs in Google Cloud Console. See
+  [Google identity](https://docs.accelbyte.io/gaming-services/modules/foundations/identity-access/authentication/google-identity/).
 - **Redeem codes.** The Redeem code page suggests `STARTERPACK`, `FREECOINS`,
-  `POTIONS` and `GOLDBADGE` (`SAMPLE_CODES` in `app/routes/redeem.tsx`). To
-  create them, with the items and campaigns they grant, run
-  `npx tsx scripts/create-redeem-codes.ts <your-namespace>` with the AGS CLI
-  signed in. The namespace needs a published store. Or change the list to your
-  own codes.
+  `POTIONS` and `GOLDBADGE` (`SAMPLE_CODES` in `app/routes/redeem.tsx`). In a
+  fresh studio, run `npx tsx scripts/create-redeem-codes.ts <your-studio-namespace>`.
+  It creates the codes and the items they grant,
+  plus a store if there is none, and publishes the store. In a studio with its
+  own catalog, list your own codes in `SAMPLE_CODES` instead.
 - **Privacy.** Data download and account deletion use the GDPR service, which
-  emails the player. The namespace needs email set up, and the player needs an
-  email and password.
+  emails the player. The player needs an email and password.
 
 ## How it works
 
