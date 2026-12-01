@@ -77,7 +77,7 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
               <>
                 {' '}
                 You got:
-                <ul className="mt-2 mb-0 pl-5">
+                <ul className="mt-2 mb-0 list-disc pl-5">
                   {granted.map((line, i) => (
                     <li key={i}>{line}</li>
                   ))}
