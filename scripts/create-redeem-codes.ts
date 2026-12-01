@@ -1,18 +1,22 @@
 /**
  * Sets up the redeem codes the Redeem code page suggests (SAMPLE_CODES in
  * app/routes/redeem.tsx): the COIN currency, three items in category
- * /portal-sample of the published store, and one campaign with one code each.
- * Anything that already exists is kept, so it's safe to run again.
+ * /portal-sample, published, and one campaign with one code each. Anything
+ * that already exists is kept, so it's safe to run again.
  *
- * Needs the AGS CLI signed in as an admin of the namespace, and a published store.
+ * Meant for a fresh studio: it creates a store if there is none and publishes
+ * every change in the draft store. In a studio with its own catalog, list your
+ * own codes in SAMPLE_CODES instead.
  *
- * Run: npx tsx scripts/create-redeem-codes.ts <namespace>
+ * Needs the AGS CLI signed in as an admin of the studio namespace.
+ *
+ * Run: npx tsx scripts/create-redeem-codes.ts <studio-namespace>
  */
 import { execFileSync } from 'node:child_process'
 
 const namespace = process.argv[2] ?? ''
 if (!namespace) {
-  console.error('Usage: npx tsx scripts/create-redeem-codes.ts <namespace>')
+  console.error('Usage: npx tsx scripts/create-redeem-codes.ts <studio-namespace>')
   process.exit(1)
 }
 
@@ -81,10 +85,23 @@ function ags(args: string[], body?: unknown): any {
   }
 }
 
-const store = ags(['stores', 'get-published'])
-if (!store) {
-  console.error(`No published store in ${namespace}. Create and publish one in the Admin Portal first.`)
-  process.exit(1)
+type Store = { storeId: string; title: string; published: boolean; defaultRegion: string; defaultLanguage: string }
+
+// Items go in the draft store, like Admin Portal edits, then get published.
+const stores: Store[] = ags(['stores', 'list'])
+let store = stores.find(s => !s.published)
+let unpublished = false
+if (store) {
+  console.log(`✓ Store ${store.title}`)
+} else {
+  store = ags(['stores', 'create'], {
+    title: 'Player portal sample',
+    defaultLanguage: 'en',
+    defaultRegion: 'US',
+    supportedLanguages: ['en'],
+    supportedRegions: ['US']
+  }) as Store
+  console.log(`+ Store ${store.title}`)
 }
 const storeId: string = store.storeId
 const region: string = store.defaultRegion
@@ -105,6 +122,7 @@ if (ags(['categories', 'get', '--store-id', storeId, '--category-path', CATEGORY
     categoryPath: CATEGORY,
     localizationDisplayNames: { [language]: 'Portal sample' }
   })
+  unpublished = true
   console.log(`+ Category ${CATEGORY}`)
 }
 
@@ -127,7 +145,13 @@ for (const [key, { title, ...item }] of Object.entries(ITEMS) as [ItemKey, (type
     regionData: { [region]: [{ currencyCode: CURRENCY, currencyNamespace: namespace, currencyType: 'VIRTUAL', price: 0 }] }
   })
   itemIds[key] = created.itemId
+  unpublished = true
   console.log(`+ Item ${item.name}`)
+}
+
+if (unpublished) {
+  ags(['catalog-changes', 'publish-all', '--store-id', storeId])
+  console.log(`+ Published store ${store.title}`)
 }
 
 for (const { code, campaign, items } of CODES) {

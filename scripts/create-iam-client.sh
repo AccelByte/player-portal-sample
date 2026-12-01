@@ -5,14 +5,14 @@
 # flow with PKCE and keeps the tokens, so no AGS secret is needed anywhere.
 #
 # Needs the AGS CLI (https://github.com/AccelByte/ags-cli), signed in with
-# `ags auth login` as an admin who may create clients in the namespace. Uses
+# `ags auth login` as an admin who may create clients in the studio namespace. Uses
 # the active CLI profile (`ags profile list`).
 #
-# Usage: scripts/create-iam-client.sh <namespace> <app-url>
+# Usage: scripts/create-iam-client.sh <studio-namespace> <app-url>
 #   scripts/create-iam-client.sh my-game http://localhost:5173
 set -euo pipefail
 
-NAMESPACE="${1:?namespace required}"
+NAMESPACE="${1:?studio namespace required}"
 APP_URL="${2:?app URL required, e.g. http://localhost:5173}"
 APP_URL="${APP_URL%/}"
 ENV_FILE="${ENV_FILE:-.env}"
