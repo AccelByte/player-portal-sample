@@ -1,5 +1,5 @@
 import { FulfillmentApi, type FulfillmentResult } from '@accelbyte/sdk-platform'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { data, Link, useFetcher } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
@@ -12,6 +12,9 @@ import type { Route } from './+types/redeem'
 /** Redeem a code from a Platform campaign and list what it granted. */
 
 export const meta: Route.MetaFunction = () => [{ title: 'Redeem code · Player Portal' }]
+
+/** Codes set up in the sample's namespace. Every deployment's namespace needs them too. */
+const SAMPLE_CODES = ['STARTERPACK', 'FREECOINS', 'POTIONS', 'GOLDBADGE']
 
 export async function clientLoader() {
   return { signedIn: Boolean(await getMe()) }
@@ -42,13 +45,13 @@ function grantedItems(result: FulfillmentResult): string[] {
 
 export default function Redeem({ loaderData }: Route.ComponentProps) {
   const fetcher = useFetcher<typeof clientAction>()
-  const formRef = useRef<HTMLFormElement>(null)
+  const [code, setCode] = useState('')
   const result = fetcher.state === 'idle' ? fetcher.data : null
   const granted = result?.granted
 
   // Clear the code once it's redeemed, ready for the next one.
   useEffect(() => {
-    if (granted) formRef.current?.reset()
+    if (granted) setCode('')
   }, [granted])
 
   if (!loaderData.signedIn) {
@@ -84,7 +87,7 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
             <Link to="/account/items">See your items</Link>
           </Callout>
         ) : null}
-        <fetcher.Form ref={formRef} method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
+        <fetcher.Form method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
           <Field
             label="Code"
             name="code"
@@ -92,12 +95,22 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
             autoCapitalize="characters"
             spellCheck={false}
             required
+            value={code}
+            onChange={e => setCode(e.target.value)}
             className="[&_input]:font-mono [&_input]:tracking-[0.1em]"
           />
           <Button type="submit" loading={fetcher.state !== 'idle'}>
             Redeem
           </Button>
         </fetcher.Form>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-(length:--ab-font-size-14) text-secondary">Try a sample code:</span>
+          {SAMPLE_CODES.map(c => (
+            <Button key={c} type="button" variant="secondary" size="sm" className="font-mono" onClick={() => setCode(c)}>
+              {c}
+            </Button>
+          ))}
+        </div>
       </Card>
     </>
   )
