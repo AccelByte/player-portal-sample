@@ -1,6 +1,9 @@
 import { CurrencyApi, EntitlementApi, WalletApi, type EntitlementInfo } from '@accelbyte/sdk-platform'
+import { Suspense } from 'react'
+import { Await } from 'react-router'
 import { ButtonLink } from '~/components/ui/Button'
 import { Card, CardTitle } from '~/components/ui/Card'
+import { Skeleton } from '~/components/ui/Skeleton'
 import { ags, getMe } from '~/lib/ags'
 import type { Route } from './+types/items'
 
@@ -10,10 +13,14 @@ export const meta: Route.MetaFunction = () => [{ title: 'Items · Player Portal'
 
 export async function clientLoader() {
   const me = await getMe()
-  if (!me) return { signedIn: false, items: [], wallets: [] }
+  if (!me) return { signedIn: false, owned: null }
+  return { signedIn: true, owned: loadOwned(me.userId) }
+}
+
+async function loadOwned(userId: string) {
   const [items, currencies] = await Promise.all([
     EntitlementApi(ags())
-      .getEntitlements_ByUserId(me.userId, { limit: 100 })
+      .getEntitlements_ByUserId(userId, { limit: 100 })
       .then(({ data }) => (data.data ?? []).filter(e => e.status === 'ACTIVE')),
     CurrencyApi(ags())
       .getCurrencies({ currencyType: 'VIRTUAL' })
@@ -26,7 +33,7 @@ export async function clientLoader() {
         .then(({ data }) => data)
     )
   )
-  return { signedIn: true, items, wallets }
+  return { items, wallets }
 }
 
 function formatDate(value: string): string {
@@ -40,7 +47,7 @@ function itemDetail(item: EntitlementInfo): string {
 }
 
 export default function Items({ loaderData }: Route.ComponentProps) {
-  const { signedIn, items, wallets } = loaderData
+  const { signedIn, owned } = loaderData
   if (!signedIn) {
     return (
       <Card>
@@ -55,6 +62,16 @@ export default function Items({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <h1 className="m-0 text-(length:--ab-font-size-32)">Items</h1>
+      <Suspense fallback={<Skeleton />}>
+        <Await resolve={owned}>{data => (data ? <Owned {...data} /> : null)}</Await>
+      </Suspense>
+    </>
+  )
+}
+
+function Owned({ items, wallets }: Awaited<ReturnType<typeof loadOwned>>) {
+  return (
+    <>
       {wallets.length > 0 ? (
         <Card>
           <CardTitle>Wallet</CardTitle>

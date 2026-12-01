@@ -1,9 +1,11 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
-import { data, Form, redirect, useNavigation } from 'react-router'
+import { Suspense } from 'react'
+import { Await, data, Form, redirect, useNavigation } from 'react-router'
 import { PlatformLogo } from '~/components/PlatformLogo'
 import { Button, ButtonLink, Spinner } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
+import { Skeleton } from '~/components/ui/Skeleton'
 import { ags, getMe } from '~/lib/ags'
 import { agsError } from '~/lib/ags-error'
 import { getSocialPlatforms } from '~/lib/iam-config'
@@ -32,15 +34,19 @@ function platformName(id: string): string {
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const me = await getMe()
-  if (!me) return { me: null, linked: [], socialPlatforms: [], linkStatus: null }
-  const users = UsersApi(ags())
+  if (!me) return { me: null, accounts: null }
   const requestId = new URL(request.url).searchParams.get('request_id')
+  return { me, accounts: loadAccounts(me.userId, requestId) }
+}
+
+async function loadAccounts(userId: string, requestId: string | null) {
+  const users = UsersApi(ags())
   const [{ data: linked }, socialPlatforms, linkStatus] = await Promise.all([
-    users.getPlatforms_ByUserId_v3(me.userId),
+    users.getPlatforms_ByUserId_v3(userId),
     getSocialPlatforms(),
     requestId ? users.getAsyncStatus_ByRequestId_v3(requestId).then(({ data }) => data) : null
   ])
-  return { me, linked: linked.data, socialPlatforms, linkStatus }
+  return { linked: linked.data, socialPlatforms, linkStatus }
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
@@ -66,13 +72,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 }
 
 export default function Linked({ loaderData, actionData }: Route.ComponentProps) {
-  // Which button is busy: match the intent and the platform, so only the
-  // pressed button shows a spinner.
-  const navigation = useNavigation()
-  const busy = (intent: string, platformId: string) =>
-    navigation.formData?.get('intent') === intent && navigation.formData?.get('platformId') === platformId
-
-  const { me, linkStatus } = loaderData
+  const { me, accounts } = loaderData
   if (!me) {
     return (
       <Card>
@@ -84,16 +84,35 @@ export default function Linked({ loaderData, actionData }: Route.ComponentProps)
     )
   }
 
-  const headless = !me.emailAddress
-  const linked = loaderData.linked
-    .filter(p => p.platformId)
-    .map(p => ({ id: p.platformId!, name: platformName(p.platformId!), account: p.displayName || p.emailAddress || p.platformUserId }))
-  const linkedIds = new Set(linked.map(p => p.id))
-  const available = loaderData.socialPlatforms.filter(id => !linkedIds.has(id)).map(id => ({ id, name: platformName(id) }))
   return (
     <>
       <h1 className="m-0 text-(length:--ab-font-size-32)">Linked accounts</h1>
-      {actionData?.error ? <Callout tone="error">{actionData.error}</Callout> : null}
+      <Suspense fallback={<Skeleton />}>
+        <Await resolve={accounts}>
+          {data => (data ? <Accounts headless={!me.emailAddress} error={actionData?.error ?? null} {...data} /> : null)}
+        </Await>
+      </Suspense>
+    </>
+  )
+}
+
+type AccountsProps = Awaited<ReturnType<typeof loadAccounts>> & { headless: boolean; error: string | null }
+
+function Accounts({ headless, error, linked: platforms, socialPlatforms, linkStatus }: AccountsProps) {
+  // Which button is busy: match the intent and the platform, so only the
+  // pressed button shows a spinner.
+  const navigation = useNavigation()
+  const busy = (intent: string, platformId: string) =>
+    navigation.formData?.get('intent') === intent && navigation.formData?.get('platformId') === platformId
+
+  const linked = platforms
+    .filter(p => p.platformId)
+    .map(p => ({ id: p.platformId!, name: platformName(p.platformId!), account: p.displayName || p.emailAddress || p.platformUserId }))
+  const linkedIds = new Set(linked.map(p => p.id))
+  const available = socialPlatforms.filter(id => !linkedIds.has(id)).map(id => ({ id, name: platformName(id) }))
+  return (
+    <>
+      {error ? <Callout tone="error">{error}</Callout> : null}
       {linkStatus?.status === 'SUCCESS' ? <Callout tone="success">Account linked.</Callout> : null}
       {linkStatus && linkStatus.status !== 'SUCCESS' ? (
         <Callout tone="error">{linkStatus.error?.errorMessage ?? `Linking ended with status ${linkStatus.status}.`}</Callout>

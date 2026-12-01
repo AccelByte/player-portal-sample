@@ -1,9 +1,11 @@
 import { DataDeletionApi, DataRetrievalApi, type DeletionStatus, type UserPersonalData } from '@accelbyte/sdk-gdpr'
-import { data, redirect, useFetcher } from 'react-router'
+import { Suspense } from 'react'
+import { Await, data, redirect, useFetcher } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { PasswordField } from '~/components/ui/PasswordField'
+import { Skeleton } from '~/components/ui/Skeleton'
 import { ags, getMe } from '~/lib/ags'
 import { agsError } from '~/lib/ags-error'
 import type { Route } from './+types/privacy'
@@ -21,17 +23,20 @@ export const meta: Route.MetaFunction = () => [{ title: 'Privacy · Player Porta
 
 export async function clientLoader() {
   const me = await getMe()
-  if (!me) return { me: null, requests: [], deletion: null }
-  if (!me.emailAddress) return { me, requests: [], deletion: null }
+  if (!me?.emailAddress) return { me, privacy: null }
+  return { me, privacy: loadPrivacy(me.userId) }
+}
+
+async function loadPrivacy(userId: string) {
   const [requests, deletion] = await Promise.all([
     DataRetrievalApi(ags())
-      .getRequests_ByUserId(me.userId)
+      .getRequests_ByUserId(userId)
       .then(({ data }) => data.Data),
     DataDeletionApi(ags())
       .getUsersMeDeletionsStatus()
       .then(({ data }) => data)
   ])
-  return { me, requests, deletion }
+  return { requests, deletion }
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
@@ -68,7 +73,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 }
 
 export default function Privacy({ loaderData }: Route.ComponentProps) {
-  const { me, requests, deletion } = loaderData
+  const { me, privacy } = loaderData
   if (!me) {
     return (
       <Card>
@@ -84,10 +89,18 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
     <>
       <h1 className="m-0 text-(length:--ab-font-size-32)">Privacy</h1>
       {me.emailAddress ? (
-        <>
-          <DownloadData requests={requests} />
-          <DeleteAccount deletion={deletion} />
-        </>
+        <Suspense fallback={<Skeleton />}>
+          <Await resolve={privacy}>
+            {data =>
+              data ? (
+                <>
+                  <DownloadData requests={data.requests} />
+                  <DeleteAccount deletion={data.deletion} />
+                </>
+              ) : null
+            }
+          </Await>
+        </Suspense>
       ) : (
         <Callout tone="info">
           Downloading your data and deleting your account ask for your password, and this account has none yet.{' '}

@@ -1,6 +1,7 @@
 import { Form, Link, NavLink, Outlet } from 'react-router'
 import { Button } from '~/components/ui/Button'
 import { cx } from '~/components/ui/cx'
+import { Skeleton } from '~/components/ui/Skeleton'
 import { getMe } from '~/lib/ags'
 import { useSubmitting } from '~/lib/pending'
 import type { Route } from './+types/account-layout'
@@ -31,7 +32,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
 export function HydrateFallback() {
   return (
     <Shell signedIn={false}>
-      <div className="h-40 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" aria-label="Loading" />
+      <Skeleton />
     </Shell>
   )
 }

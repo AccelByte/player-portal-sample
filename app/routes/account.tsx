@@ -1,10 +1,12 @@
-import { CountryApi, UsersApi, UsersV4Api } from '@accelbyte/sdk-iam'
-import { data, Form, useFetcher, useNavigation } from 'react-router'
+import { CountryApi, UsersApi, UsersV4Api, type UserResponseV3 } from '@accelbyte/sdk-iam'
+import { Suspense } from 'react'
+import { Await, data, Form, useFetcher, useNavigation } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { Field } from '~/components/ui/Field'
 import { SelectField } from '~/components/ui/SelectField'
+import { Skeleton } from '~/components/ui/Skeleton'
 import { ags, getMe } from '~/lib/ags'
 import { agsError } from '~/lib/ags-error'
 import { getConfigFlag, getValidationRules } from '~/lib/iam-config'
@@ -16,15 +18,11 @@ export const meta: Route.MetaFunction = () => [{ title: 'Your account · Player 
 
 export async function clientLoader() {
   const me = await getMe()
-  // Signed out: render the page with a sign-in prompt instead of redirecting.
-  if (!me)
-    return {
-      me: null,
-      countries: [],
-      platforms: [],
-      rules: {},
-      uniqueDisplayName: false
-    }
+  if (!me) return { me: null, profile: null }
+  return { me, profile: loadProfile(me) }
+}
+
+async function loadProfile(me: UserResponseV3) {
   const hasName = Boolean(me.uniqueDisplayName || me.displayName)
   const [countries, platforms, rules, uniqueDisplayName] = await Promise.all([
     // The country list only turns a code into a name; show the code if IAM can't list them.
@@ -42,7 +40,7 @@ export async function clientLoader() {
     getValidationRules(),
     getConfigFlag('uniqueDisplayNameEnabled')
   ])
-  return { me, countries, platforms, rules, uniqueDisplayName }
+  return { countries, platforms, rules, uniqueDisplayName }
 }
 
 /**
@@ -143,7 +141,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 }
 
 export default function Account({ loaderData, actionData }: Route.ComponentProps) {
-  const { me, countries, platforms, rules, uniqueDisplayName } = loaderData
+  const { me, profile } = loaderData
   if (!me) {
     return (
       <>
@@ -162,40 +160,53 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
     )
   }
 
+  return (
+    <>
+      <h1 className="m-0 text-(length:--ab-font-size-32)">Profile</h1>
+      <Suspense fallback={<Skeleton />}>
+        <Await resolve={profile}>{data => (data ? <Profile me={me} actionData={actionData} {...data} /> : null)}</Await>
+      </Suspense>
+    </>
+  )
+}
+
+type ProfileProps = Awaited<ReturnType<typeof loadProfile>> & {
+  me: UserResponseV3
+  actionData: Route.ComponentProps['actionData']
+}
+
+function Profile({ me, actionData, countries, platforms, rules, uniqueDisplayName }: ProfileProps) {
   // A headless account has no name of its own; the linked platform account usually does.
   const displayName = me.uniqueDisplayName || me.displayName || platforms.find(p => p.displayName)?.displayName || null
   const email = me.emailAddress
   // After an email change, IAM keeps the old address until the new one is verified.
   const unverified = me.newEmailAddress || (me.emailVerified ? null : email)
   return (
-    <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Profile</h1>
-      <Card>
-        <CardTitle>Profile</CardTitle>
-        <EditProfile
-          displayName={displayName ?? ''}
-          country={me.country}
-          countries={countries}
-          rules={rules}
-          uniqueDisplayName={uniqueDisplayName}
-        />
-        <dl className="m-0 grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
-          <Item label="Email" value={email ? `${email}${email === unverified ? ' (not verified)' : ''}` : 'Not set'}>
-            {email ? <ChangeEmailButton /> : null}
-          </Item>
-          {me.newEmailAddress ? <Item label="New email" value={`${me.newEmailAddress} (not verified)`} /> : null}
-          <Item label="User ID" value={me.userId} mono />
-        </dl>
-        {email ? <ChangeEmail email={email} rules={rules} /> : null}
-        {actionData?.result === 'verified' ? <Callout tone="success">Your email is verified.</Callout> : null}
-        {email ? null : (
-          <Callout tone="info">
-            This account has no email or password yet. You sign in with a linked platform. <a href="/upgrade">Add an email and password</a>
-          </Callout>
-        )}
-        {unverified ? <VerifyEmail email={unverified} result={actionData?.result ?? null} error={actionData?.error ?? null} /> : null}
-      </Card>
-    </>
+    <Card>
+      <CardTitle>Profile</CardTitle>
+      <EditProfile
+        displayName={displayName ?? ''}
+        country={me.country}
+        countries={countries}
+        rules={rules}
+        uniqueDisplayName={uniqueDisplayName}
+      />
+      <dl className="m-0 grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
+        <Item label="Email" value={email ? `${email}${email === unverified ? ' (not verified)' : ''}` : 'Not set'}>
+          {email ? <ChangeEmailButton /> : null}
+        </Item>
+        {me.newEmailAddress ? <Item label="New email" value={`${me.newEmailAddress} (not verified)`} /> : null}
+        <Item label="User ID" value={me.userId} mono />
+      </dl>
+      {email ? <ChangeEmail email={email} rules={rules} /> : null}
+      {actionData?.result === 'verified' ? <Callout tone="success">Your email is verified.</Callout> : null}
+      {email ? null : (
+        <Callout tone="info">
+          This account has no email or password yet. You sign in with a linked platform. <a href="/upgrade">Add an email and password</a>
+        </Callout>
+      )}
+      {unverified ? <VerifyEmail email={unverified} result={actionData?.result ?? null} error={actionData?.error ?? null} /> : null}
+    </Card>
   )
 }
 
