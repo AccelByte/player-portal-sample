@@ -10,6 +10,7 @@ const NAV = [
   { to: '/account', label: 'Profile' },
   { to: '/account/password', label: 'Change password' },
   { to: '/account/linked-accounts', label: 'Linked accounts' },
+  { to: '/account/items', label: 'Items' },
   { to: '/account/redeem', label: 'Redeem code' },
   { to: '/account/privacy', label: 'Privacy' }
 ]

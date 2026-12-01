@@ -1,6 +1,6 @@
 import { FulfillmentApi, type FulfillmentResult } from '@accelbyte/sdk-platform'
 import { useEffect, useRef } from 'react'
-import { data, useFetcher } from 'react-router'
+import { data, Link, useFetcher } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
@@ -80,7 +80,8 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
                   ))}
                 </ul>
               </>
-            ) : null}
+            ) : null}{' '}
+            <Link to="/account/items">See your items</Link>
           </Callout>
         ) : null}
         <fetcher.Form ref={formRef} method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>

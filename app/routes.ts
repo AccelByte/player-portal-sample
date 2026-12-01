@@ -12,6 +12,7 @@ export default [
     route('account', 'routes/account.tsx'),
     route('account/linked-accounts', 'routes/linked.tsx'),
     route('account/password', 'routes/password.tsx'),
+    route('account/items', 'routes/items.tsx'),
     route('account/redeem', 'routes/redeem.tsx'),
     route('account/privacy', 'routes/privacy.tsx')
   ]),
