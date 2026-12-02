@@ -57,9 +57,13 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
       await users.createUserForgot_ByNS_v3({ emailAddress: email, languageTag: 'en-US' })
     } catch (error) {
       const { status, message } = agsError(error)
-      // An unknown email (404) goes on to the next step like a known one, so
-      // the page doesn't tell anyone which emails have an account.
-      if (status !== 404) return data({ step: 'email' as Step, email, fieldErrors: {} as FieldErrors, error: message }, { status })
+      if (status === 404) {
+        return data(
+          { step: 'email' as Step, email, fieldErrors: { email: 'No account uses this email.' } as FieldErrors, error: null },
+          { status }
+        )
+      }
+      return data({ step: 'email' as Step, email, fieldErrors: {} as FieldErrors, error: message }, { status })
     }
     return { step: 'reset' as Step, email, fieldErrors: {} as FieldErrors, error: null }
   }
@@ -91,8 +95,7 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
   const codeFromLink = step === 'reset' && !actionData && loaderData.code
 
   let intro: string | undefined = 'Enter the email on your account and we will send you a reset code.'
-  if (step === 'reset')
-    intro = codeFromLink ? undefined : `If an account uses ${email}, we sent it a reset code. Enter it with your new password.`
+  if (step === 'reset') intro = codeFromLink ? undefined : `We sent a reset code to ${email}. Enter it with your new password.`
 
   let submitLabel = busy ? 'Sending…' : 'Send reset code'
   if (step === 'reset') submitLabel = busy ? 'Saving…' : 'Save password and sign in'
@@ -103,8 +106,9 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
       step === 'email'
         ? { email: validateField('email', String(form.get('email') ?? '').trim(), rules) ?? undefined }
         : checkReset({ code: String(form.get('code') ?? '').trim(), password: String(form.get('password') ?? '') }, rules)
-    setClientErrors(found)
-    if (Object.values(found).some(Boolean)) event.preventDefault()
+    const hasErrors = Object.values(found).some(Boolean)
+    setClientErrors(hasErrors ? found : {})
+    if (hasErrors) event.preventDefault()
   }
 
   return (
@@ -127,33 +131,7 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
             error={errors.email}
           />
         ) : (
-          <>
-            <input type="hidden" name="email" value={email} />
-            {codeFromLink ? (
-              <input type="hidden" name="code" value={loaderData.code} />
-            ) : (
-              <Field
-                label="Reset code"
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                className="[&_input]:font-mono [&_input]:tracking-[0.2em]"
-                required
-                autoFocus
-                error={errors.code}
-              />
-            )}
-            <PasswordField
-              label="New password"
-              name="password"
-              autoComplete="new-password"
-              required
-              autoFocus={Boolean(codeFromLink)}
-              maxLength={rules.password?.maxLength}
-              error={errors.password}
-              help={rules.password?.hints.join(' ') || undefined}
-            />
-          </>
+          <ResetFields email={email} codeFromLink={codeFromLink || null} errors={errors} rules={rules} />
         )}
         <Button type="submit" loading={busy}>
           {submitLabel}
@@ -169,6 +147,41 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
         <Link to="/login">Back to sign in</Link>
       </p>
     </AuthLayout>
+  )
+}
+
+type ResetFieldsProps = { email: string; codeFromLink: string | null; errors: FieldErrors; rules: ValidationRules }
+
+/** The reset step: the code (unless the email link brought it) and the new password. */
+function ResetFields({ email, codeFromLink, errors, rules }: ResetFieldsProps) {
+  return (
+    <>
+      <input type="hidden" name="email" value={email} />
+      {codeFromLink ? (
+        <input type="hidden" name="code" value={codeFromLink} />
+      ) : (
+        <Field
+          label="Reset code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          className="[&_input]:font-mono [&_input]:tracking-[0.2em]"
+          required
+          autoFocus
+          error={errors.code}
+        />
+      )}
+      <PasswordField
+        label="New password"
+        name="password"
+        autoComplete="new-password"
+        required
+        autoFocus={Boolean(codeFromLink)}
+        maxLength={rules.password?.maxLength}
+        error={errors.password}
+        help={rules.password?.hints.join(' ') || undefined}
+      />
+    </>
   )
 }
 
