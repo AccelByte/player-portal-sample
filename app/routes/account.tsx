@@ -62,14 +62,16 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     const error = validateField('displayName', displayName, await getValidationRules())
     if (error) return data({ result: null, error }, { status: 400 })
     const me = await getMe()
-    // Only send the unique name when it changed: IAM checks it is free, and the player already holds their own.
+    // Send only what changed: IAM checks the edit limits of every field it receives.
     const uniqueChanged = (await getConfigFlag('uniqueDisplayNameEnabled')) && displayName !== me?.uniqueDisplayName
+    const changes = {
+      ...(displayName !== me?.displayName ? { displayName } : {}),
+      ...(uniqueChanged ? { uniqueDisplayName: displayName } : {}),
+      ...(country && country !== me?.country ? { country } : {})
+    }
+    if (Object.keys(changes).length === 0) return { result: 'saved' as const, error: null }
     try {
-      await users.patchUserMe_v3({
-        displayName,
-        ...(uniqueChanged ? { uniqueDisplayName: displayName } : {}),
-        ...(country ? { country } : {})
-      })
+      await users.patchUserMe_v3(changes)
     } catch (error) {
       const { status, message } = agsError(error)
       // The SDK throws when IAM's answer doesn't match its schema, even on success (2xx).
