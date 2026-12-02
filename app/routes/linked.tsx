@@ -1,6 +1,6 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { Suspense } from 'react'
-import { Await, data, Form, redirect, useNavigation } from 'react-router'
+import { Await, data, Form, Link, redirect, useNavigation } from 'react-router'
 import { PlatformLogo } from '~/components/PlatformLogo'
 import { Button, ButtonLink, Spinner } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
@@ -119,7 +119,7 @@ function Accounts({ headless, error, linked: platforms, socialPlatforms, linkSta
       ) : null}
       {headless ? (
         <Callout tone="info">
-          You sign in only with a linked account, so you can't unlink one yet. <a href="/upgrade">Add an email and password</a> first.
+          You sign in only with a linked account, so you can't unlink one yet. <Link to="/upgrade">Add an email and password</Link> first.
         </Callout>
       ) : null}
 

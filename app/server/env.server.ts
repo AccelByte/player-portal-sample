@@ -8,6 +8,8 @@
 export type Env = {
   /** Public origin of this app, for example https://portal.example.com. */
   appUrl: URL
+  /** BASE_PATH without a trailing slash: '' at the domain root. Same value as React Router's basename. */
+  basePath: string
   /** True when the app is served over HTTPS, which enables Secure cookies. */
   isHttps: boolean
   agsBaseUrl: string
@@ -40,6 +42,7 @@ export function getEnv(): Env {
   const url = new URL(appUrl)
   cached = {
     appUrl: url,
+    basePath: (process.env.BASE_PATH ?? '').trim().replace(/\/+$/, ''),
     isHttps: url.protocol === 'https:',
     agsBaseUrl: agsBaseUrl.replace(/\/+$/, ''),
     agsNamespace,
@@ -50,5 +53,6 @@ export function getEnv(): Env {
 
 /** The OAuth redirect URI. It must be registered on the IAM client exactly. */
 export function getRedirectUri(): string {
-  return new URL('/auth/callback', getEnv().appUrl).toString()
+  const { appUrl, basePath } = getEnv()
+  return `${appUrl.origin}${basePath}/auth/callback`
 }

@@ -51,7 +51,13 @@ const SIGNIN_TTL_SECONDS = 15 * 60
 const ACCESS_MARGIN_SECONDS = 60
 
 function serializeCookie(name: string, value: string, maxAgeSeconds: number): string {
-  const attributes = [`${name}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`]
+  const attributes = [
+    `${name}=${value}`,
+    `Path=${getEnv().basePath || '/'}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`
+  ]
   if (getEnv().isHttps) attributes.push('Secure')
   return attributes.join('; ')
 }

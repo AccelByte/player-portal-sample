@@ -1,6 +1,6 @@
 import { DataDeletionApi, DataRetrievalApi, type DeletionStatus, type UserPersonalData } from '@accelbyte/sdk-gdpr'
 import { Suspense } from 'react'
-import { Await, data, useFetcher } from 'react-router'
+import { Await, data, Link, useFetcher } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
@@ -104,7 +104,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
       ) : (
         <Callout tone="info">
           Downloading your data and deleting your account ask for your password, and this account has none yet.{' '}
-          <a href="/upgrade">Add an email and password</a>
+          <Link to="/upgrade">Add an email and password</Link>
         </Callout>
       )}
     </>

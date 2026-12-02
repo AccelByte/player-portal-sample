@@ -22,7 +22,7 @@ const DROPPED_RESPONSE_HEADERS = ['content-encoding', 'content-length', 'transfe
 export async function proxyToAgs(request: Request, user: SignedInUser | null): Promise<Response> {
   const env = getEnv()
   const url = new URL(request.url)
-  const path = url.pathname.replace(/^\/api/, '')
+  const path = url.pathname.slice(`${env.basePath}/api`.length)
 
   const isWrite = request.method !== 'GET' && request.method !== 'HEAD'
   if (isWrite && !isSameOrigin(request, env.appUrl)) {

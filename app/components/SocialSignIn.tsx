@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { WEB_LOGIN_PLATFORMS, type WebLoginPlatform } from '~/lib/platforms'
 import { PlatformLogo } from './PlatformLogo'
 import { buttonClass, Spinner } from './ui/Button'
 
 /**
- * "Continue with …" buttons for the namespace's active platforms. Plain links
- * (full page loads): each one leaves the site for IAM and the platform. Once
+ * "Continue with …" buttons for the namespace's active platforms. Links with
+ * full page loads: each one leaves the site for IAM and the platform. Once
  * one is clicked, it shows a spinner and the others are disabled until the
  * browser leaves the page.
  */
@@ -31,9 +32,10 @@ export function SocialSignIn({ platforms, returnTo }: { platforms: WebLoginPlatf
         {platforms.map(id => {
           const isPending = pending === id
           return (
-            <a
+            <Link
               key={id}
-              href={`/auth/platform/${id}${query}`}
+              to={`/auth/platform/${id}${query}`}
+              reloadDocument
               className={buttonClass({ variant: 'secondary' }, 'w-full')}
               aria-disabled={pending !== null || undefined}
               onClick={event => {
@@ -43,7 +45,7 @@ export function SocialSignIn({ platforms, returnTo }: { platforms: WebLoginPlatf
             >
               {isPending ? <Spinner size={20} /> : <PlatformLogo platformId={id} />}
               {isPending ? `Going to ${WEB_LOGIN_PLATFORMS[id]}…` : `Continue with ${WEB_LOGIN_PLATFORMS[id]}`}
-            </a>
+            </Link>
           )
         })}
       </div>

@@ -1,3 +1,5 @@
+import { appUrl } from './ags'
+
 const UNKNOWN_ERROR = 'Something went wrong signing you in. Please try again.'
 
 /** Sign-in error keys from /auth/password and /auth/callback, as messages. */
@@ -24,7 +26,7 @@ export async function signIn(values: {
   returnTo: string
   requestId?: string
 }): Promise<{ returnTo: string } | { error: string }> {
-  const response = await fetch('/auth/password', { method: 'POST', body: new URLSearchParams(values) })
+  const response = await fetch(appUrl('/auth/password'), { method: 'POST', body: new URLSearchParams(values) })
   const body = (await response.json()) as { returnTo?: string; error?: string }
   if (body.returnTo) return { returnTo: body.returnTo }
   return { error: signInErrorMessage(body.error ?? '') }

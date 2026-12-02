@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // Same path as basename in react-router.config.ts, for the built assets.
+    base: `${(process.env.BASE_PATH ?? '').replace(/\/+$/, '')}/`,
     plugins: [tailwindcss(), reactRouter()],
     resolve: { tsconfigPaths: true }
   }

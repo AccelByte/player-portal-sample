@@ -14,13 +14,18 @@ function meta(name: string): string {
   return document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? ''
 }
 
+/** Absolute URL of a path on this site, under the path the app is served from (React Router's basename). */
+export function appUrl(path: string): string {
+  return `${window.location.origin}${meta('base-path').replace(/\/$/, '')}${path}`
+}
+
 export function ags(): AccelByteSDK {
   sdk ??= AccelByte.SDK({
     coreConfig: {
-      baseURL: `${window.location.origin}/api`,
+      baseURL: appUrl('/api'),
       namespace: meta('ags-namespace'),
       clientId: meta('ags-client-id'),
-      redirectURI: `${window.location.origin}/auth/callback`
+      redirectURI: appUrl('/auth/callback')
     }
   })
   return sdk

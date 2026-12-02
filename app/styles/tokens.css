@@ -16,28 +16,28 @@
   font-weight: 100 1000;
   font-stretch: 75% 200%;
   font-display: swap;
-  src: url('/fonts/MartianGrotesk-wdth-wght.woff2') format('woff2-variations');
+  src: url('../assets/fonts/MartianGrotesk-wdth-wght.woff2') format('woff2-variations');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/inter-variable.woff2') format('woff2-variations');
+  src: url('../assets/fonts/inter-variable.woff2') format('woff2-variations');
 }
 @font-face {
   font-family: 'Martian Mono';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/MartianMono-Regular.woff2') format('woff2');
+  src: url('../assets/fonts/MartianMono-Regular.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Martian Mono';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/MartianMono-SemiBold.woff2') format('woff2');
+  src: url('../assets/fonts/MartianMono-SemiBold.woff2') format('woff2');
 }
 
 :root {

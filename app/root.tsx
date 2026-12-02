@@ -1,5 +1,7 @@
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router'
+import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useHref, useRouteLoaderData } from 'react-router'
 import type { Route } from './+types/root'
+import favicon from './assets/favicon.png'
+import interFont from './assets/fonts/inter-variable.woff2'
 import { forgetMe } from './lib/ags'
 import { authContext, loadAuth } from './server/auth.server'
 import { getEnv } from './server/env.server'
@@ -43,10 +45,10 @@ export function loader() {
 export const shouldRevalidate = () => false
 
 export const links: Route.LinksFunction = () => [
-  { rel: 'icon', href: '/favicon.png', type: 'image/png' },
+  { rel: 'icon', href: favicon, type: 'image/png' },
   {
     rel: 'preload',
-    href: '/fonts/inter-variable.woff2',
+    href: interFont,
     as: 'font',
     type: 'font/woff2',
     crossOrigin: 'anonymous'
@@ -55,6 +57,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const root = useRouteLoaderData<typeof loader>('root')
+  const basePath = useHref('/')
   return (
     <html lang="en" data-ab-theme="dark">
       <head>
@@ -63,6 +66,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Read by app/lib/ags.ts. */}
         {root ? <meta name="ags-namespace" content={root.agsNamespace} /> : null}
         {root ? <meta name="ags-client-id" content={root.agsClientId} /> : null}
+        <meta name="base-path" content={basePath} />
         <Meta />
         <Links />
       </head>
@@ -92,7 +96,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="mx-auto max-w-(--ab-width-form) px-(--ab-gutter) py-16">
       <h1 className="text-(length:--ab-font-size-32)">{title}</h1>
       <p className="text-secondary">{detail}</p>
-      <a href="/">Go to the home page</a>
+      <Link to="/">Go to the home page</Link>
     </main>
   )
 }

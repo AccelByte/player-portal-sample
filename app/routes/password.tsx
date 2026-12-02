@@ -1,6 +1,6 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { useEffect, useRef } from 'react'
-import { data, useFetcher } from 'react-router'
+import { data, Link, useFetcher } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
@@ -63,7 +63,8 @@ export default function Password({ loaderData }: Route.ComponentProps) {
       <>
         <h1 className="m-0 text-(length:--ab-font-size-32)">Change password</h1>
         <Callout tone="info">
-          This account has no email or password yet. You sign in with a linked platform. <a href="/upgrade">Add an email and password</a>
+          This account has no email or password yet. You sign in with a linked platform.{' '}
+          <Link to="/upgrade">Add an email and password</Link>
         </Callout>
       </>
     )

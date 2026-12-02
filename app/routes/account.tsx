@@ -1,6 +1,6 @@
 import { CountryApi, UsersApi, UsersV4Api, type UserResponseV3 } from '@accelbyte/sdk-iam'
 import { Suspense } from 'react'
-import { Await, data, Form, useFetcher, useNavigation } from 'react-router'
+import { Await, data, Form, Link, useFetcher, useNavigation } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
@@ -204,7 +204,8 @@ function Profile({ me, actionData, countries, platforms, rules, uniqueDisplayNam
       {actionData?.result === 'verified' ? <Callout tone="success">Your email is verified.</Callout> : null}
       {email ? null : (
         <Callout tone="info">
-          This account has no email or password yet. You sign in with a linked platform. <a href="/upgrade">Add an email and password</a>
+          This account has no email or password yet. You sign in with a linked platform.{' '}
+          <Link to="/upgrade">Add an email and password</Link>
         </Callout>
       )}
       {unverified ? <VerifyEmail email={unverified} result={actionData?.result ?? null} error={actionData?.error ?? null} /> : null}

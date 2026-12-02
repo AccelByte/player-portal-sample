@@ -1,4 +1,5 @@
 import { Form, Link, NavLink, Outlet } from 'react-router'
+import logo from '~/assets/logo.svg'
 import { Button } from '~/components/ui/Button'
 import { cx } from '~/components/ui/cx'
 import { Skeleton } from '~/components/ui/Skeleton'
@@ -46,7 +47,7 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-(--ab-width-content) items-center justify-between gap-4 px-(--ab-gutter) py-4">
           <Link to="/" aria-label="Home">
-            <img src="/logo.svg" alt="AccelByte" width={130} height={28} />
+            <img src={logo} alt="AccelByte" width={130} height={28} />
           </Link>
           {signedIn ? (
             <Form method="post" action="/logout" reloadDocument>

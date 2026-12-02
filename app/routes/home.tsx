@@ -1,5 +1,6 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { Form } from 'react-router'
+import logo from '~/assets/logo.svg'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { ags, getMe } from '~/lib/ags'
@@ -38,7 +39,7 @@ function HomeCard({ signedIn, children }: { signedIn: boolean | null; children?:
   const signingOut = useSubmitting({ action: '/logout' })
   return (
     <main className="mx-auto grid min-h-dvh max-w-(--ab-width-form) content-center gap-8 px-(--ab-gutter) py-16">
-      <img src="/logo.svg" alt="AccelByte" width={160} height={34} />
+      <img src={logo} alt="AccelByte" width={160} height={34} />
       <Card>
         <CardTitle>Player Portal</CardTitle>
         <p className="m-0 text-secondary">Sign in to manage your account, linked platforms, codes and privacy settings.</p>

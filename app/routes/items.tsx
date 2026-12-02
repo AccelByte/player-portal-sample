@@ -1,6 +1,6 @@
 import { CurrencyApi, EntitlementApi, WalletApi, type EntitlementInfo } from '@accelbyte/sdk-platform'
 import { Suspense } from 'react'
-import { Await } from 'react-router'
+import { Await, Link } from 'react-router'
 import { ButtonLink } from '~/components/ui/Button'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { Skeleton } from '~/components/ui/Skeleton'
@@ -98,7 +98,7 @@ function Owned({ items, wallets }: Awaited<ReturnType<typeof loadOwned>>) {
           </ul>
         ) : (
           <p className="m-0 text-secondary">
-            No items yet. Have a code? <a href="/account/redeem">Redeem it</a>
+            No items yet. Have a code? <Link to="/account/redeem">Redeem it</Link>
           </p>
         )}
       </Card>
