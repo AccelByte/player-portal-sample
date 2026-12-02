@@ -1,6 +1,6 @@
 import { DataDeletionApi, DataRetrievalApi, type DeletionStatus, type UserPersonalData } from '@accelbyte/sdk-gdpr'
 import { Suspense } from 'react'
-import { Await, data, redirect, useFetcher } from 'react-router'
+import { Await, data, useFetcher } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
@@ -60,13 +60,13 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     const requestDate = form.get('requestDate')
     if (typeof requestDate === 'string') {
       const { data: link } = await DataRetrievalApi(ags()).postGenerate_ByUserId_ByRequestDate(me.userId, requestDate, { password })
-      // The data package is a file on AGS storage; the browser downloads it from there.
-      throw redirect(link.URL)
+      // A redirect would leave the fetcher loading forever: a file download never unloads the page.
+      window.location.assign(link.URL)
+      return { error: null, done: null }
     }
     await DataRetrievalApi(ags()).postRequest_ByUserId(me.userId, { password, languageTag: 'en-US' })
     return { error: null, done: 'data-requested' as const }
   } catch (error) {
-    if (error instanceof Response) throw error
     const { status, message } = agsError(error)
     return data({ error: message, done: null }, { status })
   }
@@ -92,12 +92,12 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         <Suspense fallback={<Skeleton />}>
           <Await resolve={privacy}>
             {data =>
-              data ? (
+              data && (
                 <>
                   <DownloadData requests={data.requests} />
                   <DeleteAccount deletion={data.deletion} />
                 </>
-              ) : null
+              )
             }
           </Await>
         </Suspense>
@@ -126,7 +126,8 @@ function DownloadData({ requests }: { requests: UserPersonalData[] }) {
     <Card>
       <CardTitle>Download your data</CardTitle>
       <p className="m-0 text-secondary">
-        Get a copy of the personal data this game keeps about you. Preparing it can take a while; we email you when it's ready.
+        Get a copy of the personal data this game keeps about you. Preparing it can take a while; we email you when it's ready. Requesting
+        or downloading your data asks for your password.
       </p>
       {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
       {result?.done === 'data-requested' ? <Callout tone="success">Request sent. We email you when your data is ready.</Callout> : null}
