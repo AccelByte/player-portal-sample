@@ -69,6 +69,43 @@ Each feature works on its own. Set up the ones you want to try.
 - **Privacy.** Data download and account deletion use the GDPR service, which
   emails the player. The player needs an email and password.
 
+## Deploy to AGS Extend
+
+The app runs as an Extend Service Extension app. Extend serves it at
+`https://<extend host>/ext-<game namespace>-<app name>`, so the image is built
+with that path as `BASE_PATH`.
+
+1. Create the app in a game namespace:
+
+   ```sh
+   ags extend create-app --namespace <game-namespace> --app player-portal \
+     --json '{"scenario":"service-extension"}' --wait
+   ```
+
+2. Set the variables. `APP_URL` is the origin of the app's `servicePublicURL`
+   (`ags extend get-app-info`), without the path. `AGS_NAMESPACE` stays your
+   studio namespace.
+
+   ```sh
+   ags extend update-var --namespace <game-namespace> --app player-portal --force --key APP_URL --value https://<extend host>
+   ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_BASE_URL --value <AGS base URL>
+   ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_NAMESPACE --value <your-studio-namespace>
+   ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_CLIENT_ID --value <client ID>
+   ```
+
+3. Build and push the image to the app's repository (`appRepoUrl` in
+   `ags extend get-app-info`), then deploy it:
+
+   ```sh
+   ags extend docker-login --namespace <game-namespace> --app player-portal
+   docker build --platform linux/amd64 --build-arg BASE_PATH=/ext-<game-namespace>-player-portal -t <appRepoUrl>:v1 .
+   docker push <appRepoUrl>:v1
+   ags extend deploy-app --namespace <game-namespace> --app player-portal --json '{"imageTag":"v1"}' --wait
+   ```
+
+4. Add `https://<extend host>/ext-<game-namespace>-player-portal/auth/callback`
+   to the IAM client's redirect URIs.
+
 ## How it works
 
 ```
