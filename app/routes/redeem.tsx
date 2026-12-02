@@ -70,23 +70,7 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
       <h1 className="m-0 text-(length:--ab-font-size-32)">Redeem code</h1>
       <Card>
         {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-        {granted ? (
-          <Callout tone="success">
-            Code redeemed.
-            {granted.length > 0 ? (
-              <>
-                {' '}
-                You got:
-                <ul className="mt-2 mb-0 list-disc pl-5">
-                  {granted.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              </>
-            ) : null}{' '}
-            <Link to="/account/items">See your items</Link>
-          </Callout>
-        ) : null}
+        {granted ? <Redeemed items={granted} /> : null}
         <fetcher.Form method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
           <Field
             label="Code"
@@ -97,7 +81,7 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
             required
             value={code}
             onChange={e => setCode(e.target.value)}
-            className="[&_input]:font-mono [&_input]:tracking-[0.1em]"
+            className="[&_input]:font-mono [&_input]:tracking-widest"
           />
           <Button type="submit" loading={fetcher.state !== 'idle'}>
             Redeem
@@ -113,5 +97,26 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
         </div>
       </Card>
     </>
+  )
+}
+
+/** Success message with what the code granted. */
+function Redeemed({ items }: { items: string[] }) {
+  return (
+    <Callout tone="success">
+      Code redeemed.
+      {items.length > 0 ? (
+        <>
+          {' '}
+          You got:
+          <ul className="mt-2 mb-0 list-disc pl-5">
+            {items.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}{' '}
+      <Link to="/account/items">See your items</Link>
+    </Callout>
   )
 }

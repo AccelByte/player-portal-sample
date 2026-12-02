@@ -21,12 +21,12 @@ export async function clientLoader() {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { me, platforms } = loaderData
-  const name = me ? me.uniqueDisplayName || me.displayName || platforms.find(p => p.displayName)?.displayName : null
-  return (
-    <HomeCard signedIn={Boolean(me)}>
-      {me ? <p className="m-0 w-full text-secondary">{name ? `Signed in as ${name}.` : "You're signed in."}</p> : null}
-    </HomeCard>
-  )
+  let greeting: string | null = null
+  if (me) {
+    const name = me.uniqueDisplayName || me.displayName || platforms.find(p => p.displayName)?.displayName
+    greeting = name ? `Signed in as ${name}.` : "You're signed in."
+  }
+  return <HomeCard signedIn={Boolean(me)}>{greeting ? <p className="m-0 w-full text-secondary">{greeting}</p> : null}</HomeCard>
 }
 
 export function HydrateFallback() {
