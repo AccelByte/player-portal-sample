@@ -3,8 +3,8 @@
 #
 # Repository variables: AGS_BASE_URL, EXTEND_NAMESPACE (the game namespace), EXTEND_APP
 # Repository secrets:   AGS_CLIENT_ID, AGS_CLIENT_SECRET (a confidential client in
-#                       EXTEND_NAMESPACE with Extend app, image, deployment and
-#                       image repository permissions)
+#                       EXTEND_NAMESPACE with Extend app, image (read and delete),
+#                       deployment and image repository permissions)
 name: Deploy to Extend
 
 on:
@@ -53,3 +53,12 @@ jobs:
 
       - name: Deploy
         run: ags extend deploy-app --namespace "$NAMESPACE" --app "$APP" --json "{\"imageTag\":\"$IMAGE_TAG\"}" --wait
+
+      # Keeps the running image and the newest previous one, for rollback.
+      - name: Remove old images
+        run: |
+          old=$(ags extend list-images --namespace "$NAMESPACE" --app "$APP" --format json \
+            | jq -c '[.data[] | select(.IsActive | not)] | sort_by(.updatedAt) | reverse | .[1:] | map(.imageTag)')
+          if [ "$old" != "[]" ]; then
+            ags csm images delete --namespace "$NAMESPACE" --app "$APP" --json "{\"imageTags\":$old}" --yes
+          fi
