@@ -111,7 +111,7 @@ const currencies: { currencyCode: string }[] = ags(['currencies', 'list'])
 if (currencies.some(c => c.currencyCode === CURRENCY)) {
   console.log(`✓ Currency ${CURRENCY}`)
 } else {
-  ags(['currencies', 'create'], { currencyCode: CURRENCY, currencyType: 'VIRTUAL', decimals: 0 })
+  ags(['currencies', 'create'], { currencyCode: CURRENCY, currencySymbol: 'C', currencyType: 'VIRTUAL', decimals: 0 })
   console.log(`+ Currency ${CURRENCY}`)
 }
 
@@ -176,7 +176,7 @@ for (const { code, campaign, items } of CODES) {
   if (codes.some(c => c.value === code)) {
     console.log(`✓ Code ${code}`)
   } else {
-    ags(['campaign-codes', 'create', '--campaign-id', campaignId], { codeValue: code, quantity: 1 })
+    ags(['campaign-codes', 'create', '--campaign-id', campaignId], { codeValue: code, quantity: 1, batchName: 'Portal sample' })
     console.log(`+ Code ${code}`)
   }
 }
