@@ -27,8 +27,14 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     // Set when IAM sent the player here (redirect flow).
     requestId: url.searchParams.get('request_id') ?? '',
     error: errorKey ? signInErrorMessage(errorKey) : null,
-    notice: url.searchParams.get('notice') === 'password-reset' ? 'Your password was changed. Sign in with your new password.' : null
+    notice: NOTICES[url.searchParams.get('notice') ?? ''] ?? null
   }
+}
+
+/** Messages for pages that send the player here with `?notice=`. */
+const NOTICES: Record<string, string> = {
+  'password-reset': 'Your password was changed. Sign in with your new password.',
+  'country-changed': 'Your country was updated. Sign in again to continue.'
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {

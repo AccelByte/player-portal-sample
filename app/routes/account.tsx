@@ -1,13 +1,13 @@
 import { CountryApi, UsersApi, UsersV4Api, type UserResponseV3 } from '@accelbyte/sdk-iam'
 import { Suspense } from 'react'
-import { Await, data, Form, Link, useFetcher, useNavigation } from 'react-router'
+import { Await, data, Form, Link, redirect, useFetcher, useNavigation } from 'react-router'
 import { Button, ButtonLink } from '~/components/ui/Button'
 import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { Field } from '~/components/ui/Field'
 import { SelectField } from '~/components/ui/SelectField'
 import { Skeleton } from '~/components/ui/Skeleton'
-import { ags, getMe } from '~/lib/ags'
+import { ags, appUrl, forgetMe, getMe } from '~/lib/ags'
 import { agsError } from '~/lib/ags-error'
 import { getConfigFlag, getValidationRules } from '~/lib/iam-config'
 import { useSubmitting } from '~/lib/pending'
@@ -76,6 +76,12 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
       const { status, message } = agsError(error)
       // The SDK throws when IAM's answer doesn't match its schema, even on success (2xx).
       if (status < 200 || status >= 300) return data({ result: null, error: message }, { status })
+    }
+    if (changes.country) {
+      // IAM revokes the player's tokens when their country changes, so they sign in again.
+      await fetch(appUrl('/logout'), { method: 'POST', redirect: 'manual' })
+      forgetMe()
+      throw redirect('/login?notice=country-changed&returnTo=%2Faccount')
     }
     return { result: 'saved' as const, error: null }
   }
