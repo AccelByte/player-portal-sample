@@ -63,12 +63,13 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   const me = await getMe()
   if (!me?.emailAddress) return data({ error: 'Upgrade your account before you unlink a platform.' }, { status: 400 })
   try {
-    await users.deleteUserMePlatform_ByPlatformId_v3(platformId, {})
+    await users.deleteAllMeUser_ByPlatformId_v3(platformId)
   } catch (error) {
     const { status, message } = agsError(error)
     return data({ error: message }, { status })
   }
-  return { error: null }
+  // Drops the link's request_id from the URL, so its "Account linked." message goes away.
+  throw redirect('/account/linked-accounts')
 }
 
 export default function Linked({ loaderData, actionData }: Route.ComponentProps) {
