@@ -1,4 +1,5 @@
-import { appUrl } from './ags'
+import { redirect } from 'react-router'
+import { appUrl, forgetMe } from './ags'
 
 const UNKNOWN_ERROR = 'Something went wrong signing you in. Please try again.'
 
@@ -17,6 +18,16 @@ const SIGN_IN_ERRORS: Record<string, string> = {
 
 export function signInErrorMessage(key: string): string {
   return SIGN_IN_ERRORS[key] ?? UNKNOWN_ERROR
+}
+
+/**
+ * Sign out after AGS revoked the player's tokens, and send them to the sign-in
+ * page with a notice (see NOTICES in app/routes/login.tsx). Throw the result.
+ */
+export async function signOutWithNotice(notice: string, returnTo: string): Promise<Response> {
+  await fetch(appUrl('/logout'), { method: 'POST', redirect: 'manual' })
+  forgetMe()
+  return redirect(`/login?notice=${notice}&returnTo=${encodeURIComponent(returnTo)}`)
 }
 
 /** Sign in through the server (app/routes/auth.password.ts), which keeps the tokens in HttpOnly cookies. */

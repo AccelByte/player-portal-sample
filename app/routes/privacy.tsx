@@ -8,6 +8,7 @@ import { PasswordField } from '~/components/ui/PasswordField'
 import { Skeleton } from '~/components/ui/Skeleton'
 import { ags, getMe } from '~/lib/ags'
 import { agsError } from '~/lib/ags-error'
+import { signOutWithNotice } from '~/lib/sign-in'
 import type { Route } from './+types/privacy'
 
 /**
@@ -54,7 +55,8 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     if (!password) return data({ error: 'Enter your password.', done: null }, { status: 400 })
     if (intent === 'delete-account') {
       await DataDeletionApi(ags()).postDeletion_ByUserId(me.userId, { password, languageTag: 'en-US' })
-      return { error: null, done: 'deletion-requested' as const }
+      // GDPR revokes the player's tokens when deletion is requested, so they sign in again to cancel it.
+      throw await signOutWithNotice('deletion-requested', '/account/privacy')
     }
     // Download buttons send the date of the request they belong to.
     const requestDate = form.get('requestDate')
@@ -67,6 +69,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     await DataRetrievalApi(ags()).postRequest_ByUserId(me.userId, { password, languageTag: 'en-US' })
     return { error: null, done: 'data-requested' as const }
   } catch (error) {
+    if (error instanceof Response) throw error
     const { status, message } = agsError(error)
     return data({ error: message, done: null }, { status })
   }

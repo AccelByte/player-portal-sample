@@ -34,7 +34,8 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 /** Messages for pages that send the player here with `?notice=`. */
 const NOTICES: Record<string, string> = {
   'password-reset': 'Your password was changed. Sign in with your new password.',
-  'country-changed': 'Your country was updated. Sign in again to continue.'
+  'country-changed': 'Your country was updated. Sign in again to continue.',
+  'deletion-requested': 'Your account is scheduled for deletion. Sign in again to cancel it.'
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
