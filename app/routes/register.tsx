@@ -23,7 +23,6 @@ type Values = {
   displayName: string
   password: string
   country: string
-  dateOfBirth: string
   code: string
 }
 
@@ -57,21 +56,8 @@ function readValues(form: FormData): Values {
     displayName: text('displayName'),
     password: String(form.get('password') ?? ''),
     country: text('country'),
-    dateOfBirth: text('dateOfBirth'),
     code: text('code').replace(/\s+/g, '')
   }
-}
-
-/** Age in whole years on today's date, or null for an invalid date. */
-function ageOf(dateOfBirth: string): number | null {
-  const born = new Date(`${dateOfBirth}T00:00:00Z`)
-  if (Number.isNaN(born.getTime())) return null
-  const now = new Date()
-  let age = now.getUTCFullYear() - born.getUTCFullYear()
-  const birthdayPassed =
-    now.getUTCMonth() > born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() >= born.getUTCDate())
-  if (!birthdayPassed) age--
-  return age
 }
 
 /** Every check that needs no network call. */
@@ -86,8 +72,6 @@ function checkValues(values: Values, rules: ValidationRules, usernameDisabled: b
   check('displayName', 'displayName')
   check('password', 'password')
   if (!values.country) errors.country = 'Choose your country.'
-  const age = ageOf(values.dateOfBirth)
-  if (age === null || age < 0 || age > 120) errors.dateOfBirth = 'Enter your date of birth.'
   return errors
 }
 
@@ -131,7 +115,6 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
       displayName: values.displayName,
       ...(config.uniqueDisplayNameEnabled ? { uniqueDisplayName: values.displayName } : {}),
       country: values.country,
-      dateOfBirth: values.dateOfBirth,
       reachMinimumAge: true,
       ...(values.code ? { code: values.code } : {})
     })
@@ -248,7 +231,6 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
               </option>
             ))}
           </SelectField>
-          <Field label="Date of birth" name="dateOfBirth" type="date" autoComplete="bday" required error={errors.dateOfBirth} />
         </div>
 
         {verifying ? (
