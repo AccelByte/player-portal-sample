@@ -82,9 +82,16 @@ with that path as `BASE_PATH`.
      --json '{"scenario":"service-extension"}' --wait
    ```
 
-2. Set the variables. `APP_URL` is the origin of the app's `servicePublicURL`
-   (`ags extend get-app-info`), without the path. `AGS_NAMESPACE` stays your
-   studio namespace.
+2. Set the variables. The app is deployed in the game namespace, but it signs
+   players in and calls AGS in your studio namespace, so the values point at
+   two different namespaces:
+
+   | Variable | What it is | Example on AGS Public Cloud |
+   |---|---|---|
+   | `APP_URL` | Where players reach the app: the origin of the app's `servicePublicURL` (`ags extend get-app-info`), without the path. Its subdomain is the game namespace the app is deployed in. | `https://mystudio-mygame.ext.prod.gamingservices.accelbyte.io` |
+   | `AGS_BASE_URL` | The AGS environment the app calls. On AGS Public Cloud each namespace has its own base URL, so its subdomain matches `AGS_NAMESPACE`. | `https://mystudio.prod.gamingservices.accelbyte.io` |
+   | `AGS_NAMESPACE` | The studio namespace your players' accounts live in. | `mystudio` |
+   | `AGS_CLIENT_ID` | The Public IAM client in the studio namespace, the one you created in Quick start. | |
 
    ```sh
    ags extend update-var --namespace <game-namespace> --app player-portal --force --key APP_URL --value https://<extend host>
