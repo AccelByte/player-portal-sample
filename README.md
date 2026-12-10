@@ -72,14 +72,14 @@ Each feature works on its own. Set up the ones you want to try.
 ## Deploy to AGS Extend
 
 The app runs as an Extend Service Extension app. Extend serves it at
-`https://<extend host>/ext-<game-namespace>-<app name>`, so build the app with
+`https://<extend host>/ext-<game-namespace>-<app-name>`, so build the app with
 that path in the `BASE_PATH` environment variable. The Dockerfile doesn't build the app: it copies your
 local `build` folder.
 
 1. Create the app in a game namespace:
 
    ```sh
-   ags extend create-app --namespace <game-namespace> --app player-portal \
+   ags extend create-app --namespace <game-namespace> --app <app-name> \
      --json '{"scenario":"service-extension"}' --wait
    ```
 
@@ -95,22 +95,22 @@ local `build` folder.
    | `AGS_CLIENT_ID` | The Public IAM client in the studio namespace, the one you created in Quick start. | |
 
    ```sh
-   ags extend update-var --namespace <game-namespace> --app player-portal --force --key APP_URL --value https://<extend host>
-   ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_BASE_URL --value <AGS base URL>
-   ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_NAMESPACE --value <your-studio-namespace>
-   ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_CLIENT_ID --value <client ID>
+   ags extend update-var --namespace <game-namespace> --app <app-name> --force --key APP_URL --value https://<extend host>
+   ags extend update-var --namespace <game-namespace> --app <app-name> --force --key AGS_BASE_URL --value <AGS base URL>
+   ags extend update-var --namespace <game-namespace> --app <app-name> --force --key AGS_NAMESPACE --value <your-studio-namespace>
+   ags extend update-var --namespace <game-namespace> --app <app-name> --force --key AGS_CLIENT_ID --value <client ID>
    ```
 
 3. Build the app with the Extend path, upload the image (`--login` signs
    Docker in to the app's registry), then deploy it:
 
    ```sh
-   BASE_PATH=/ext-<game-namespace>-player-portal npm run build
-   ags extend image-upload --namespace <game-namespace> --app player-portal --image-tag v1 --login
-   ags extend deploy-app --namespace <game-namespace> --app player-portal --json '{"imageTag":"v1"}' --wait
+   BASE_PATH=/ext-<game-namespace>-<app-name> npm run build
+   ags extend image-upload --namespace <game-namespace> --app <app-name> --image-tag v1 --login
+   ags extend deploy-app --namespace <game-namespace> --app <app-name> --json '{"imageTag":"v1"}' --wait
    ```
 
-4. Add `https://<extend host>/ext-<game-namespace>-player-portal/auth/callback`
+4. Add `https://<extend host>/ext-<game-namespace>-<app-name>/auth/callback`
    to the IAM client's redirect URIs.
 
 ## How it works

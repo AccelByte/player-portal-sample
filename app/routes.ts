@@ -23,6 +23,5 @@ export default [
   route('auth/platform/:platformId', 'routes/auth.platform.ts'),
   route('logout', 'routes/logout.ts'),
   // The browser's way to AGS (see app/server/proxy.server.ts).
-  route('api/*', 'routes/api.ts'),
-  route('healthz', 'routes/healthz.ts')
+  route('api/*', 'routes/api.ts')
 ] satisfies RouteConfig
