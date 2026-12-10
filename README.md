@@ -72,8 +72,9 @@ Each feature works on its own. Set up the ones you want to try.
 ## Deploy to AGS Extend
 
 The app runs as an Extend Service Extension app. Extend serves it at
-`https://<extend host>/ext-<game namespace>-<app name>`, so the image is built
-with that path as `BASE_PATH`.
+`https://<extend host>/ext-<game-namespace>-<app name>`, so build the app with
+that path in the `BASE_PATH` environment variable. The Dockerfile doesn't build the app: it copies your
+local `build` folder.
 
 1. Create the app in a game namespace:
 
@@ -100,13 +101,12 @@ with that path as `BASE_PATH`.
    ags extend update-var --namespace <game-namespace> --app player-portal --force --key AGS_CLIENT_ID --value <client ID>
    ```
 
-3. Build and push the image to the app's repository (`appRepoUrl` in
-   `ags extend get-app-info`), then deploy it:
+3. Build the app with the Extend path, upload the image (`--login` signs
+   Docker in to the app's registry), then deploy it:
 
    ```sh
-   ags extend docker-login --namespace <game-namespace> --app player-portal
-   docker build --platform linux/amd64 --build-arg BASE_PATH=/ext-<game-namespace>-player-portal -t <appRepoUrl>:v1 .
-   docker push <appRepoUrl>:v1
+   BASE_PATH=/ext-<game-namespace>-player-portal npm run build
+   ags extend image-upload --namespace <game-namespace> --app player-portal --image-tag v1 --login
    ags extend deploy-app --namespace <game-namespace> --app player-portal --json '{"imageTag":"v1"}' --wait
    ```
 

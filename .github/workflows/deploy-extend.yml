@@ -1,4 +1,4 @@
-# Builds the image and deploys it to the AGS Extend app on every push to master.
+# Builds the app, uploads the image and deploys it to the AGS Extend app on every push to master.
 # Runs only when the repository variables below are set, so forks skip it.
 #
 # Repository variables: AGS_BASE_URL, EXTEND_NAMESPACE (the game namespace), EXTEND_APP
@@ -44,12 +44,19 @@ jobs:
       - name: Sign in
         run: ags auth login --grant client-credentials --no-input
 
-      - name: Build and push the image
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      # Extend serves the app under /ext-<namespace>-<app>, and the build bakes that path in.
+      - name: Build the app
         run: |
-          repo=$(ags extend get-app-info --namespace "$NAMESPACE" --app "$APP" --format json | jq -r .appRepoUrl)
-          ags extend docker-login --namespace "$NAMESPACE" --app "$APP"
-          docker build --platform linux/amd64 --build-arg BASE_PATH="/ext-$NAMESPACE-$APP" -t "$repo:$IMAGE_TAG" .
-          docker push "$repo:$IMAGE_TAG"
+          npm ci
+          BASE_PATH="/ext-$NAMESPACE-$APP" npm run build
+
+      - name: Upload the image
+        run: ags extend image-upload --namespace "$NAMESPACE" --app "$APP" --image-tag "$IMAGE_TAG" --login
 
       - name: Deploy
         run: ags extend deploy-app --namespace "$NAMESPACE" --app "$APP" --json "{\"imageTag\":\"$IMAGE_TAG\"}" --wait

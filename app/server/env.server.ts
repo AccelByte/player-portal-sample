@@ -8,7 +8,7 @@
 export type Env = {
   /** Public origin of this app, for example https://portal.example.com. */
   appUrl: URL
-  /** BASE_PATH without a trailing slash: '' at the domain root. Same value as React Router's basename. */
+  /** Path the app was built for, without a trailing slash: '' at the domain root. Same value as React Router's basename. */
   basePath: string
   /** True when the app is served over HTTPS, which enables Secure cookies. */
   isHttps: boolean
@@ -42,7 +42,9 @@ export function getEnv(): Env {
   const url = new URL(appUrl)
   cached = {
     appUrl: url,
-    basePath: (process.env.BASE_PATH ?? '').trim().replace(/\/+$/, ''),
+    // Vite's `base` (from BASE_PATH at build time), so the running server
+    // needs no BASE_PATH of its own and always matches the built assets.
+    basePath: import.meta.env.BASE_URL.replace(/\/+$/, ''),
     isHttps: url.protocol === 'https:',
     agsBaseUrl: agsBaseUrl.replace(/\/+$/, ''),
     agsNamespace,
