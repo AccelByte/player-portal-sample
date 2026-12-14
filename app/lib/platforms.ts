@@ -14,6 +14,7 @@ export const WEB_LOGIN_PLATFORMS = {
   ps4web: 'PlayStation',
   amazon: 'Amazon',
   snapchat: 'Snapchat',
+  apple: 'Apple',
   oculusweb: 'Meta Quest',
   azure: 'Microsoft'
 } as const satisfies Record<string, string>
