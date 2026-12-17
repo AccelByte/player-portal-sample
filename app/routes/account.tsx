@@ -152,7 +152,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
   if (!me) {
     return (
       <>
-        <h1 className="m-0 text-(length:--ab-font-size-32)">Profile</h1>
+        <h1 className="m-0 text-3xl">Profile</h1>
         <Card>
           <CardTitle>Sign in to see your account</CardTitle>
           <p className="m-0 text-secondary">Your profile, linked platforms and privacy settings are here once you sign in.</p>
@@ -169,7 +169,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
 
   return (
     <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Profile</h1>
+      <h1 className="m-0 text-3xl">Profile</h1>
       <Suspense fallback={<Skeleton />}>
         <Await resolve={profile}>{data => (data ? <Profile me={me} actionData={actionData} {...data} /> : null)}</Await>
       </Suspense>
@@ -269,8 +269,8 @@ function EditProfile({ displayName, country, countries, rules, uniqueDisplayName
 function Item({ label, value, mono, children }: { label: string; value: string | null; mono?: boolean; children?: React.ReactNode }) {
   return (
     <div className="grid gap-1">
-      <dt className="text-(length:--ab-font-size-12) text-muted">{label}</dt>
-      <dd className={`m-0 flex flex-wrap items-center gap-x-3 break-all ${mono ? 'font-mono text-(length:--ab-font-size-14)' : ''}`}>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`m-0 flex flex-wrap items-center gap-x-3 break-all ${mono ? 'font-mono text-sm' : ''}`}>
         {value || '—'}
         {children}
       </dd>
@@ -307,8 +307,8 @@ function ChangeEmail({ email, rules }: { email: string; rules: ValidationRules }
   return (
     <section className="grid gap-4 border-t border-border pt-6">
       <div className="grid gap-1">
-        <h3 className="m-0 text-(length:--ab-font-size-18)">Change email</h3>
-        <p className="m-0 text-(length:--ab-font-size-14) text-secondary">
+        <h3 className="m-0 text-lg">Change email</h3>
+        <p className="m-0 text-sm text-secondary">
           Enter the code we sent to {email}, and your new email. Then we send a code to the new email.
         </p>
       </div>
@@ -348,10 +348,8 @@ function VerifyEmail({ email, result, error }: { email: string; result: string |
   return (
     <section className="grid gap-4 border-t border-border pt-6">
       <div className="grid gap-1">
-        <h3 className="m-0 text-(length:--ab-font-size-18)">Verify your email</h3>
-        <p className="m-0 text-(length:--ab-font-size-14) text-secondary">
-          Enter the code we sent to {email}. Codes expire after 5 minutes.
-        </p>
+        <h3 className="m-0 text-lg">Verify your email</h3>
+        <p className="m-0 text-sm text-secondary">Enter the code we sent to {email}. Codes expire after 5 minutes.</p>
       </div>
       {!busy && error && <Alert tone="error">{error}</Alert>}
       {result === 'sent' && <Alert tone="success">New code sent. Check your email.</Alert>}

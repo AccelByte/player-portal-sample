@@ -38,12 +38,12 @@ export function HydrateFallback() {
 function HomeCard({ signedIn, children }: { signedIn: boolean | null; children?: React.ReactNode }) {
   const signingOut = useSubmitting({ action: '/logout' })
   return (
-    <main className="mx-auto grid min-h-dvh max-w-(--ab-width-form) content-center gap-8 px-(--ab-gutter) py-16">
+    <main className="mx-auto grid min-h-dvh max-w-form content-center gap-8 px-gutter py-16">
       <img src={logo} alt="AccelByte" width={160} height={34} />
       <Card>
         <CardTitle>Player Portal</CardTitle>
         <p className="m-0 text-secondary">Sign in to manage your account, linked platforms, codes and privacy settings.</p>
-        {signedIn === null && <div className="h-11 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" />}
+        {signedIn === null && <div className="h-11 animate-pulse rounded-lg bg-surface-hover" aria-busy="true" />}
         {signedIn === true && (
           <div className="flex flex-wrap items-center gap-3">
             {children}

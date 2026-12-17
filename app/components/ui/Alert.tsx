@@ -28,7 +28,7 @@ export function Alert({
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cx(
-        'flex items-start gap-3 rounded-(--ab-radius-8) border px-5 py-4 text-(length:--ab-font-size-14) [&_a]:font-bold [&_a]:text-current [&_a]:underline',
+        'flex items-start gap-3 rounded-lg border px-5 py-4 text-sm [&_a]:font-bold [&_a]:text-current [&_a]:underline',
         tones[tone],
         className
       )}

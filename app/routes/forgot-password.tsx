@@ -138,7 +138,7 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
         </Button>
       </Form>
 
-      <p className="m-0 text-(length:--ab-font-size-14) text-secondary">
+      <p className="m-0 text-sm text-secondary">
         {step === 'reset' && (
           <>
             No code? <Link to="/forgot-password">Send a new one</Link> ·{' '}

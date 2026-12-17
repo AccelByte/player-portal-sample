@@ -93,7 +93,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Privacy</h1>
+      <h1 className="m-0 text-3xl">Privacy</h1>
       {me.emailAddress ? (
         <Suspense fallback={<Skeleton />}>
           <Await resolve={privacy}>
@@ -153,7 +153,7 @@ function DownloadData({ requests }: { requests: UserPersonalData[] }) {
               >
                 <div className="grid gap-1">
                   <span>Requested {formatDate(r.RequestDate)}</span>
-                  <span className="text-(length:--ab-font-size-12) text-muted">{r.Status}</span>
+                  <span className="text-xs text-muted">{r.Status}</span>
                 </div>
                 {r.Status === 'Completed' && (
                   <Button

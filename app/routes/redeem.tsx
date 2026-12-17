@@ -67,7 +67,7 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Redeem code</h1>
+      <h1 className="m-0 text-3xl">Redeem code</h1>
       <Card>
         {result?.error && <Alert tone="error">{result.error}</Alert>}
         {granted && <Redeemed items={granted} />}
@@ -88,7 +88,7 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
           </Button>
         </fetcher.Form>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-(length:--ab-font-size-14) text-secondary">Try a sample code:</span>
+          <span className="text-sm text-secondary">Try a sample code:</span>
           {SAMPLE_CODES.map(c => (
             <Button key={c} type="button" variant="secondary" size="sm" className="font-mono" onClick={() => setCode(c)}>
               {c}

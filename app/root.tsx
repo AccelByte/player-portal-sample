@@ -93,8 +93,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   // Never show stack traces or AGS error bodies to players; they can contain
   // internal details. Server logs have the full error.
   return (
-    <main className="mx-auto max-w-(--ab-width-form) px-(--ab-gutter) py-16">
-      <h1 className="text-(length:--ab-font-size-32)">{title}</h1>
+    <main className="mx-auto max-w-form px-gutter py-16">
+      <h1 className="text-3xl">{title}</h1>
       <p className="text-secondary">{detail}</p>
       <Link to="/">Go to the home page</Link>
     </main>

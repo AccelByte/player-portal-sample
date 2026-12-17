@@ -61,7 +61,7 @@ export default function Password({ loaderData }: Route.ComponentProps) {
   if (!me.emailAddress) {
     return (
       <>
-        <h1 className="m-0 text-(length:--ab-font-size-32)">Change password</h1>
+        <h1 className="m-0 text-3xl">Change password</h1>
         <Alert tone="info">
           This account has no email or password yet. You sign in with a linked platform.{' '}
           <Link to="/upgrade">Add an email and password</Link>
@@ -72,7 +72,7 @@ export default function Password({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Change password</h1>
+      <h1 className="m-0 text-3xl">Change password</h1>
       <Card>
         {result?.error && <Alert tone="error">{result.error}</Alert>}
         {changed && <Alert tone="success">Password changed.</Alert>}

@@ -251,7 +251,7 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
         </Button>
       </Form>
 
-      <p className="m-0 text-(length:--ab-font-size-14) text-secondary">
+      <p className="m-0 text-sm text-secondary">
         Already have an account? <Link to="/login">Sign in</Link>
       </p>
     </AuthLayout>

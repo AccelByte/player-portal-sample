@@ -87,7 +87,7 @@ export default function Linked({ loaderData, actionData }: Route.ComponentProps)
 
   return (
     <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Linked accounts</h1>
+      <h1 className="m-0 text-3xl">Linked accounts</h1>
       <Suspense fallback={<Skeleton />}>
         <Await resolve={accounts}>
           {data => (data ? <Accounts headless={!me.emailAddress} error={actionData?.error ?? null} {...data} /> : null)}
@@ -132,7 +132,7 @@ function Accounts({ headless, error, linked: platforms, socialPlatforms, linkSta
               <PlatformLogo platformId={p.id} size={24} />
               <div className="grid min-w-0 flex-1">
                 <strong>{p.name}</strong>
-                <span className="truncate text-(length:--ab-font-size-14) text-secondary">{p.account}</span>
+                <span className="truncate text-sm text-secondary">{p.account}</span>
               </div>
               {headless ? null : (
                 <Form method="post">
@@ -149,7 +149,7 @@ function Accounts({ headless, error, linked: platforms, socialPlatforms, linkSta
 
       {available.length > 0 && (
         <section className="grid gap-3">
-          <h2 className="m-0 text-(length:--ab-font-size-18)">Link another account</h2>
+          <h2 className="m-0 text-lg">Link another account</h2>
           <div className="flex flex-wrap gap-3">
             {available.map(p => (
               <Form method="post" key={p.id}>

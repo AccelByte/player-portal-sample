@@ -61,7 +61,7 @@ export default function Items({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <h1 className="m-0 text-(length:--ab-font-size-32)">Items</h1>
+      <h1 className="m-0 text-3xl">Items</h1>
       <Suspense fallback={<Skeleton />}>
         <Await resolve={owned}>{data => (data ? <Owned {...data} /> : null)}</Await>
       </Suspense>
@@ -78,8 +78,8 @@ function Owned({ items, wallets }: Awaited<ReturnType<typeof loadOwned>>) {
           <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
             {wallets.map(w => (
               <li key={w.currencyCode} className="grid gap-1 rounded-control border border-border px-4 py-3">
-                <span className="text-(length:--ab-font-size-24)">{w.balance}</span>
-                <span className="text-(length:--ab-font-size-12) text-muted">{w.currencyCode}</span>
+                <span className="text-2xl">{w.balance}</span>
+                <span className="text-xs text-muted">{w.currencyCode}</span>
               </li>
             ))}
           </ul>
@@ -92,7 +92,7 @@ function Owned({ items, wallets }: Awaited<ReturnType<typeof loadOwned>>) {
             {items.map(item => (
               <li key={item.id} className="grid gap-1 rounded-control border border-border px-4 py-3">
                 <span>{item.name || item.itemId}</span>
-                <span className="text-(length:--ab-font-size-12) text-muted">{itemDetail(item)}</span>
+                <span className="text-xs text-muted">{itemDetail(item)}</span>
               </li>
             ))}
           </ul>

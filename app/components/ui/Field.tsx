@@ -21,7 +21,7 @@ export function Field({ label, help, error, trailing, className, id, ...input }:
 
   return (
     <div className={cx('grid gap-2', className)}>
-      <label htmlFor={inputId} className={cx('text-(length:--ab-font-size-14) font-bold', error ? 'text-danger' : 'text-text')}>
+      <label htmlFor={inputId} className={cx('text-sm font-bold', error ? 'text-danger' : 'text-text')}>
         {label}
       </label>
       <div className="relative">
@@ -30,8 +30,8 @@ export function Field({ label, help, error, trailing, className, id, ...input }:
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cx(
-            'min-h-(--ab-control-md) w-full rounded-control border bg-bg-alt pl-4 text-text outline-none',
-            'transition-[border-color,box-shadow] duration-(--ab-duration-fast) placeholder:text-muted',
+            'min-h-control-md w-full rounded-control border bg-bg-alt pl-4 text-text outline-none',
+            'transition-[border-color,box-shadow] duration-fast placeholder:text-muted',
             'hover:border-muted focus:border-focus focus:shadow-focus',
             trailing ? 'pr-12' : 'pr-4',
             error ? 'border-danger' : 'border-border-strong'
@@ -41,12 +41,12 @@ export function Field({ label, help, error, trailing, className, id, ...input }:
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
       {error && (
-        <p id={errorId} className="m-0 text-(length:--ab-font-size-12) text-danger">
+        <p id={errorId} className="m-0 text-xs text-danger">
           {error}
         </p>
       )}
       {help && (
-        <div id={helpId} className="m-0 text-(length:--ab-font-size-12) text-muted">
+        <div id={helpId} className="m-0 text-xs text-muted">
           {help}
         </div>
       )}

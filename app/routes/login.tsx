@@ -79,7 +79,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
         />
         <div className="grid gap-2">
           <PasswordField label="Password" name="password" autoComplete="current-password" required />
-          <Link to="/forgot-password" className="w-fit text-(length:--ab-font-size-14)">
+          <Link to="/forgot-password" className="w-fit text-sm">
             Forgot password?
           </Link>
         </div>
@@ -87,7 +87,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </Form>
-      <p className="m-0 text-(length:--ab-font-size-14) text-secondary">
+      <p className="m-0 text-sm text-secondary">
         New here? <Link to="/register">Create an account</Link>
       </p>
     </AuthLayout>

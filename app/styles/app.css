@@ -40,14 +40,44 @@
   --color-danger: var(--ab-danger-500);
   --color-danger-soft: var(--ab-danger-100);
   --color-danger-strong: var(--ab-danger-800);
+  --color-on-danger: var(--ab-neutral-0);
 
   --font-display: var(--ab-font-display);
   --font-sans: var(--ab-font-body);
   --font-mono: var(--ab-font-mono);
 
+  /* Font sizes only: line height stays inherited. */
+  --text-xs: var(--ab-font-size-12);
+  --text-xs--line-height: inherit;
+  --text-sm: var(--ab-font-size-14);
+  --text-sm--line-height: inherit;
+  --text-lg: var(--ab-font-size-18);
+  --text-lg--line-height: inherit;
+  --text-xl: var(--ab-font-size-20);
+  --text-xl--line-height: inherit;
+  --text-2xl: var(--ab-font-size-24);
+  --text-2xl--line-height: inherit;
+  --text-3xl: var(--ab-font-size-32);
+  --text-3xl--line-height: inherit;
+
+  /* Same steps as Tailwind's defaults, read from the tokens. */
+  --radius-sm: var(--ab-radius-4);
+  --radius-lg: var(--ab-radius-8);
+  --radius-xl: var(--ab-radius-12);
+  --radius-2xl: var(--ab-radius-16);
   --radius-control: var(--ab-radius-control);
   --radius-card: var(--ab-radius-16);
   --radius-pill: var(--ab-radius-pill);
+
+  --spacing-gutter: var(--ab-gutter);
+  --spacing-control-sm: var(--ab-control-sm);
+  --spacing-control-md: var(--ab-control-md);
+  --container-form: var(--ab-width-form);
+  --container-content: var(--ab-width-content);
+
+  --ease-standard: var(--ab-ease-standard);
+  --transition-duration-fast: var(--ab-duration-fast);
+  --transition-duration-standard: var(--ab-duration-standard);
 
   --shadow-focus: var(--ab-shadow-focus);
 }

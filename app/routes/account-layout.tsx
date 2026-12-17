@@ -45,7 +45,7 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
   return (
     <div className="min-h-dvh">
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-(--ab-width-content) items-center justify-between gap-4 px-(--ab-gutter) py-4">
+        <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-gutter py-4">
           <Link to="/" aria-label="Home">
             <img src={logo} alt="AccelByte" width={130} height={28} />
           </Link>
@@ -59,11 +59,11 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-(--ab-width-content) gap-8 px-(--ab-gutter) py-10 md:grid-cols-[12rem_1fr]">
+      <div className="mx-auto grid max-w-content gap-8 px-gutter py-10 md:grid-cols-[12rem_1fr]">
         {signedIn ? (
           <div className="grid content-start">
             {/* A row of tabs on small screens, a column on wider ones. */}
-            <nav className="-mx-(--ab-gutter) flex gap-1 overflow-x-auto px-(--ab-gutter) md:mx-0 md:flex-col md:px-0">
+            <nav className="-mx-gutter flex gap-1 overflow-x-auto px-gutter md:mx-0 md:flex-col md:px-0">
               {NAV.map(item => (
                 <NavLink
                   key={item.to}
@@ -71,7 +71,7 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
                   end
                   className={({ isActive }) =>
                     cx(
-                      'rounded-control px-3 py-2 text-(length:--ab-font-size-14) whitespace-nowrap no-underline',
+                      'rounded-control px-3 py-2 text-sm whitespace-nowrap no-underline',
                       isActive ? 'bg-surface-hover font-bold text-text' : 'text-secondary hover:text-text'
                     )
                   }
