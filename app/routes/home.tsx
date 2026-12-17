@@ -27,7 +27,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     const name = me.uniqueDisplayName || me.displayName || platforms.find(p => p.displayName)?.displayName
     greeting = name ? `Signed in as ${name}.` : "You're signed in."
   }
-  return <HomeCard signedIn={Boolean(me)}>{greeting ? <p className="m-0 w-full text-secondary">{greeting}</p> : null}</HomeCard>
+  return <HomeCard signedIn={Boolean(me)}>{greeting && <p className="m-0 w-full text-secondary">{greeting}</p>}</HomeCard>
 }
 
 export function HydrateFallback() {
@@ -43,8 +43,8 @@ function HomeCard({ signedIn, children }: { signedIn: boolean | null; children?:
       <Card>
         <CardTitle>Player Portal</CardTitle>
         <p className="m-0 text-secondary">Sign in to manage your account, linked platforms, codes and privacy settings.</p>
-        {signedIn === null ? <div className="h-11 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" /> : null}
-        {signedIn === true ? (
+        {signedIn === null && <div className="h-11 animate-pulse rounded-(--ab-radius-8) bg-surface-hover" aria-busy="true" />}
+        {signedIn === true && (
           <div className="flex flex-wrap items-center gap-3">
             {children}
             <ButtonLink to="/account">Go to your account</ButtonLink>
@@ -54,15 +54,15 @@ function HomeCard({ signedIn, children }: { signedIn: boolean | null; children?:
               </Button>
             </Form>
           </div>
-        ) : null}
-        {signedIn === false ? (
+        )}
+        {signedIn === false && (
           <div className="flex flex-wrap gap-3">
             <ButtonLink to="/login">Sign in</ButtonLink>
             <ButtonLink to="/register" variant="secondary">
               Create an account
             </ButtonLink>
           </div>
-        ) : null}
+        )}
       </Card>
     </main>
   )

@@ -49,13 +49,13 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
           <Link to="/" aria-label="Home">
             <img src={logo} alt="AccelByte" width={130} height={28} />
           </Link>
-          {signedIn ? (
+          {signedIn && (
             <Form method="post" action="/logout" reloadDocument>
               <Button type="submit" variant="secondary" size="sm" loading={signingOut}>
                 Sign out
               </Button>
             </Form>
-          ) : null}
+          )}
         </div>
       </header>
 

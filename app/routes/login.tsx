@@ -1,8 +1,8 @@
 import { data, Form, Link, redirect, useNavigation } from 'react-router'
 import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
 import { SocialSignIn } from '~/components/SocialSignIn'
+import { Alert } from '~/components/ui/Alert'
 import { Button } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { getMe } from '~/lib/ags'
@@ -57,13 +57,13 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const navigation = useNavigation()
   const busy = navigation.state !== 'idle' && navigation.formMethod === 'POST'
-  const error = actionData?.error ?? loaderData.error
+  const error = busy ? null : (actionData?.error ?? loaderData.error)
   const loginLabel = loaderData.usernameDisabled ? 'Email' : 'Email or username'
 
   return (
     <AuthLayout title="Sign in" intro="Use your game account.">
-      {error ? <Callout tone="error">{error}</Callout> : null}
-      {!error && loaderData.notice ? <Callout tone="success">{loaderData.notice}</Callout> : null}
+      {error && <Alert tone="error">{error}</Alert>}
+      {!error && loaderData.notice && <Alert tone="success">{loaderData.notice}</Alert>}
       <SocialSignIn platforms={loaderData.socialPlatforms} returnTo={loaderData.returnTo} />
       <Form method="post" className="grid gap-5" noValidate>
         <input type="hidden" name="returnTo" value={loaderData.returnTo} />

@@ -3,8 +3,8 @@ import { useState, type FocusEvent, type SubmitEvent } from 'react'
 import { data, Form, Link, redirect, useNavigation } from 'react-router'
 import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
 import { SocialSignIn } from '~/components/SocialSignIn'
+import { Alert } from '~/components/ui/Alert'
 import { Button } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { SelectField } from '~/components/ui/SelectField'
@@ -171,7 +171,7 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
       title={verifying ? 'Check your email' : 'Create an account'}
       intro={verifying ? 'We sent a verification code to your email. Enter it to finish.' : undefined}
     >
-      {actionData?.error ? <Callout tone="error">{actionData.error}</Callout> : null}
+      {!busy && actionData?.error && <Alert tone="error">{actionData.error}</Alert>}
       {/* A first sign-in with a platform creates the account, so the same buttons work here. */}
       {verifying ? null : <SocialSignIn platforms={socialPlatforms} returnTo="/account" />}
 
@@ -233,7 +233,7 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
           </SelectField>
         </div>
 
-        {verifying ? (
+        {verifying && (
           <Field
             label="Verification code"
             name="code"
@@ -244,7 +244,7 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
             autoFocus
             error={errors.code}
           />
-        ) : null}
+        )}
 
         <Button type="submit" loading={busy}>
           {submitLabel}

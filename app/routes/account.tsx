@@ -1,8 +1,8 @@
 import { CountryApi, UsersApi, UsersV4Api, type UserResponseV3 } from '@accelbyte/sdk-iam'
 import { Suspense } from 'react'
 import { Await, data, Form, Link, useFetcher, useNavigation } from 'react-router'
+import { Alert } from '~/components/ui/Alert'
 import { Button, ButtonLink } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { Field } from '~/components/ui/Field'
 import { SelectField } from '~/components/ui/SelectField'
@@ -200,20 +200,20 @@ function Profile({ me, actionData, countries, platforms, rules, uniqueDisplayNam
       />
       <dl className="m-0 grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
         <Item label="Email" value={email ? `${email}${email === unverified ? ' (not verified)' : ''}` : 'Not set'}>
-          {email ? <ChangeEmailButton /> : null}
+          {email && <ChangeEmailButton />}
         </Item>
-        {me.newEmailAddress ? <Item label="New email" value={`${me.newEmailAddress} (not verified)`} /> : null}
+        {me.newEmailAddress && <Item label="New email" value={`${me.newEmailAddress} (not verified)`} />}
         <Item label="User ID" value={me.userId} mono />
       </dl>
-      {email ? <ChangeEmail email={email} rules={rules} /> : null}
-      {actionData?.result === 'verified' ? <Callout tone="success">Your email is verified.</Callout> : null}
+      {email && <ChangeEmail email={email} rules={rules} />}
+      {actionData?.result === 'verified' && <Alert tone="success">Your email is verified.</Alert>}
       {email ? null : (
-        <Callout tone="info">
+        <Alert tone="info">
           This account has no email or password yet. You sign in with a linked platform.{' '}
           <Link to="/upgrade">Add an email and password</Link>
-        </Callout>
+        </Alert>
       )}
-      {unverified ? <VerifyEmail email={unverified} result={actionData?.result ?? null} error={actionData?.error ?? null} /> : null}
+      {unverified && <VerifyEmail email={unverified} result={actionData?.result ?? null} error={actionData?.error ?? null} />}
     </Card>
   )
 }
@@ -234,8 +234,8 @@ function EditProfile({ displayName, country, countries, rules, uniqueDisplayName
 
   return (
     <fetcher.Form method="post" className="grid gap-5" noValidate>
-      {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-      {result?.result === 'saved' ? <Callout tone="success">Profile saved.</Callout> : null}
+      {result?.error && <Alert tone="error">{result.error}</Alert>}
+      {result?.result === 'saved' && <Alert tone="success">Profile saved.</Alert>}
       <div className="grid items-start gap-5 sm:grid-cols-2">
         <Field
           label="Display name"
@@ -247,7 +247,7 @@ function EditProfile({ displayName, country, countries, rules, uniqueDisplayName
           help={uniqueDisplayName ? 'Other players see this name. It must be unique.' : 'Other players see this name.'}
         />
         {/* The country list comes from IAM; without it, the country can't be changed here. */}
-        {countries.length > 0 ? (
+        {countries.length > 0 && (
           <SelectField label="Country" name="country" defaultValue={country}>
             {countries.map(c => (
               <option key={c.code} value={c.code}>
@@ -255,7 +255,7 @@ function EditProfile({ displayName, country, countries, rules, uniqueDisplayName
               </option>
             ))}
           </SelectField>
-        ) : null}
+        )}
       </div>
       <div>
         <Button type="submit" name="intent" value="profile" loading={saving}>
@@ -303,7 +303,7 @@ function ChangeEmail({ email, rules }: { email: string; rules: ValidationRules }
   // Stay open while the new email is being sent, so the form doesn't flicker.
   const open = fetcher.formData?.get('intent') === 'email-change' || fetcher.data?.result === 'code-sent'
 
-  if (!open) return result?.error ? <Callout tone="error">{result.error}</Callout> : null
+  if (!open) return result?.error ? <Alert tone="error">{result.error}</Alert> : null
   return (
     <section className="grid gap-4 border-t border-border pt-6">
       <div className="grid gap-1">
@@ -312,7 +312,7 @@ function ChangeEmail({ email, rules }: { email: string; rules: ValidationRules }
           Enter the code we sent to {email}, and your new email. Then we send a code to the new email.
         </p>
       </div>
-      {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
+      {result?.error && <Alert tone="error">{result.error}</Alert>}
       <fetcher.Form method="post" className="grid gap-5" noValidate>
         <div className="grid items-start gap-5 sm:grid-cols-2">
           <Field
@@ -353,8 +353,8 @@ function VerifyEmail({ email, result, error }: { email: string; result: string |
           Enter the code we sent to {email}. Codes expire after 5 minutes.
         </p>
       </div>
-      {error ? <Callout tone="error">{error}</Callout> : null}
-      {result === 'sent' ? <Callout tone="success">New code sent. Check your email.</Callout> : null}
+      {!busy && error && <Alert tone="error">{error}</Alert>}
+      {result === 'sent' && <Alert tone="success">New code sent. Check your email.</Alert>}
       <Form method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
         <Field
           label="Verification code"

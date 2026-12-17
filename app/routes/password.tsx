@@ -1,8 +1,8 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { useEffect, useRef } from 'react'
 import { data, Link, useFetcher } from 'react-router'
+import { Alert } from '~/components/ui/Alert'
 import { Button, ButtonLink } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { ags, getMe } from '~/lib/ags'
@@ -62,10 +62,10 @@ export default function Password({ loaderData }: Route.ComponentProps) {
     return (
       <>
         <h1 className="m-0 text-(length:--ab-font-size-32)">Change password</h1>
-        <Callout tone="info">
+        <Alert tone="info">
           This account has no email or password yet. You sign in with a linked platform.{' '}
           <Link to="/upgrade">Add an email and password</Link>
-        </Callout>
+        </Alert>
       </>
     )
   }
@@ -74,8 +74,8 @@ export default function Password({ loaderData }: Route.ComponentProps) {
     <>
       <h1 className="m-0 text-(length:--ab-font-size-32)">Change password</h1>
       <Card>
-        {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-        {changed ? <Callout tone="success">Password changed.</Callout> : null}
+        {result?.error && <Alert tone="error">{result.error}</Alert>}
+        {changed && <Alert tone="success">Password changed.</Alert>}
         <fetcher.Form ref={formRef} method="post" className="grid gap-5" noValidate>
           <PasswordField label="Current password" name="oldPassword" autoComplete="current-password" required />
           <PasswordField

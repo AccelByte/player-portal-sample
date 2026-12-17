@@ -1,8 +1,8 @@
 import { DataDeletionApi, DataRetrievalApi, type DeletionStatus, type UserPersonalData } from '@accelbyte/sdk-gdpr'
 import { Suspense } from 'react'
 import { Await, data, Link, useFetcher } from 'react-router'
+import { Alert } from '~/components/ui/Alert'
 import { Button, ButtonLink } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { Skeleton } from '~/components/ui/Skeleton'
@@ -19,6 +19,9 @@ import type { Route } from './+types/privacy'
  * A deletion waits out a grace period (set per namespace) before it runs, and
  * can be cancelled until then.
  */
+
+// IAM's public cloud admin roles: Studio Admin, Game Admin, View Only.
+const ADMIN_ROLE_IDS = new Set(['7207e5a98c744efa84770792169cfb85', 'f41fb7c110f5439aa6830eab1fefa3fe', '4066884da46b45f689796786200184e3'])
 
 export const meta: Route.MetaFunction = () => [{ title: 'Privacy · Player Portal' }]
 
@@ -98,17 +101,17 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
               data && (
                 <>
                   <DownloadData requests={data.requests} />
-                  <DeleteAccount deletion={data.deletion} />
+                  <DeleteAccount deletion={data.deletion} isAdmin={me.namespaceRoles?.some(r => ADMIN_ROLE_IDS.has(r.roleId)) ?? false} />
                 </>
               )
             }
           </Await>
         </Suspense>
       ) : (
-        <Callout tone="info">
+        <Alert tone="info">
           Downloading your data and deleting your account ask for your password, and this account has none yet.{' '}
           <Link to="/upgrade">Add an email and password</Link>
-        </Callout>
+        </Alert>
       )}
     </>
   )
@@ -132,8 +135,8 @@ function DownloadData({ requests }: { requests: UserPersonalData[] }) {
         Get a copy of the personal data this game keeps about you. Preparing it can take a while; we email you when it's ready. Requesting
         or downloading your data asks for your password.
       </p>
-      {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-      {result?.done === 'data-requested' ? <Callout tone="success">Request sent. We email you when your data is ready.</Callout> : null}
+      {result?.error && <Alert tone="error">{result.error}</Alert>}
+      {result?.done === 'data-requested' && <Alert tone="success">Request sent. We email you when your data is ready.</Alert>}
       <fetcher.Form method="post" className="grid gap-5" noValidate>
         <PasswordField label="Password" name="password" autoComplete="current-password" required />
         <div>
@@ -141,7 +144,7 @@ function DownloadData({ requests }: { requests: UserPersonalData[] }) {
             Request my data
           </Button>
         </div>
-        {requests.length > 0 ? (
+        {requests.length > 0 && (
           <ul className="m-0 grid list-none gap-3 p-0">
             {requests.map(r => (
               <li
@@ -152,7 +155,7 @@ function DownloadData({ requests }: { requests: UserPersonalData[] }) {
                   <span>Requested {formatDate(r.RequestDate)}</span>
                   <span className="text-(length:--ab-font-size-12) text-muted">{r.Status}</span>
                 </div>
-                {r.Status === 'Completed' ? (
+                {r.Status === 'Completed' && (
                   <Button
                     type="submit"
                     name="requestDate"
@@ -164,18 +167,18 @@ function DownloadData({ requests }: { requests: UserPersonalData[] }) {
                   >
                     Download
                   </Button>
-                ) : null}
+                )}
               </li>
             ))}
           </ul>
-        ) : null}
+        )}
       </fetcher.Form>
     </Card>
   )
 }
 
 /** Request account deletion, or cancel one that's waiting. */
-function DeleteAccount({ deletion }: { deletion: DeletionStatus | null }) {
+function DeleteAccount({ deletion, isAdmin }: { deletion: DeletionStatus | null; isAdmin: boolean }) {
   const fetcher = useFetcher<typeof clientAction>()
   const busy = fetcher.state !== 'idle'
   const result = busy ? null : fetcher.data
@@ -184,8 +187,8 @@ function DeleteAccount({ deletion }: { deletion: DeletionStatus | null }) {
     return (
       <Card>
         <CardTitle>Delete your account</CardTitle>
-        {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-        <Callout tone="warning">Your account will be deleted on {formatDate(deletion.DeletionDate)}. Until then, you can cancel.</Callout>
+        {result?.error && <Alert tone="error">{result.error}</Alert>}
+        <Alert tone="warning">Your account will be deleted on {formatDate(deletion.DeletionDate)}. Until then, you can cancel.</Alert>
         <fetcher.Form method="post">
           <Button type="submit" name="intent" value="cancel-deletion" variant="secondary" loading={busy}>
             Cancel deletion
@@ -201,8 +204,9 @@ function DeleteAccount({ deletion }: { deletion: DeletionStatus | null }) {
       <p className="m-0 text-secondary">
         Your account and its data are deleted after a waiting period. You can cancel until then. After that, it can't be undone.
       </p>
-      {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-      {result?.done === 'deletion-cancelled' ? <Callout tone="success">Deletion cancelled. Your account stays.</Callout> : null}
+      {isAdmin && <Alert tone="warning">This account also signs in to the Admin Portal. Deleting it removes that access.</Alert>}
+      {result?.error && <Alert tone="error">{result.error}</Alert>}
+      {result?.done === 'deletion-cancelled' && <Alert tone="success">Deletion cancelled. Your account stays.</Alert>}
       <fetcher.Form method="post" className="grid gap-5" noValidate>
         <PasswordField label="Password" name="password" autoComplete="current-password" required />
         <div>

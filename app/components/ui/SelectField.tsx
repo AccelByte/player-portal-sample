@@ -45,16 +45,16 @@ export function SelectField({ label, help, error, className, id, children, ...se
           className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted"
         />
       </div>
-      {error ? (
+      {error && (
         <p id={errorId} className="m-0 text-(length:--ab-font-size-12) text-danger">
           {error}
         </p>
-      ) : null}
-      {help ? (
+      )}
+      {help && (
         <div id={helpId} className="m-0 text-(length:--ab-font-size-12) text-muted">
           {help}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

@@ -2,8 +2,8 @@ import { UsersApi } from '@accelbyte/sdk-iam'
 import { Suspense } from 'react'
 import { Await, data, Form, Link, redirect, useNavigation } from 'react-router'
 import { PlatformLogo } from '~/components/PlatformLogo'
+import { Alert } from '~/components/ui/Alert'
 import { Button, ButtonLink, Spinner } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { Skeleton } from '~/components/ui/Skeleton'
 import { ags, getMe } from '~/lib/ags'
@@ -113,19 +113,19 @@ function Accounts({ headless, error, linked: platforms, socialPlatforms, linkSta
   const available = socialPlatforms.filter(id => !linkedIds.has(id)).map(id => ({ id, name: platformName(id) }))
   return (
     <>
-      {error ? <Callout tone="error">{error}</Callout> : null}
-      {linkStatus?.status === 'SUCCESS' ? <Callout tone="success">Account linked.</Callout> : null}
-      {linkStatus && linkStatus.status !== 'SUCCESS' ? (
-        <Callout tone="error">{linkStatus.error?.errorMessage ?? `Linking ended with status ${linkStatus.status}.`}</Callout>
-      ) : null}
-      {headless ? (
-        <Callout tone="info">
+      {navigation.state === 'idle' && error && <Alert tone="error">{error}</Alert>}
+      {linkStatus?.status === 'SUCCESS' && <Alert tone="success">Account linked.</Alert>}
+      {linkStatus && linkStatus.status !== 'SUCCESS' && (
+        <Alert tone="error">{linkStatus.error?.errorMessage ?? `Linking ended with status ${linkStatus.status}.`}</Alert>
+      )}
+      {headless && (
+        <Alert tone="info">
           You sign in only with a linked account, so you can't unlink one yet. <Link to="/upgrade">Add an email and password</Link> first.
-        </Callout>
-      ) : null}
+        </Alert>
+      )}
 
       <Card className="gap-0 p-0 sm:p-0">
-        {linked.length === 0 ? <p className="m-0 p-6 text-secondary">You have no linked accounts.</p> : null}
+        {linked.length === 0 && <p className="m-0 p-6 text-secondary">You have no linked accounts.</p>}
         <ul className="m-0 list-none p-0">
           {linked.map(p => (
             <li key={p.id} className="flex items-center gap-4 border-b border-border px-6 py-4 last:border-b-0">
@@ -147,7 +147,7 @@ function Accounts({ headless, error, linked: platforms, socialPlatforms, linkSta
         </ul>
       </Card>
 
-      {available.length > 0 ? (
+      {available.length > 0 && (
         <section className="grid gap-3">
           <h2 className="m-0 text-(length:--ab-font-size-18)">Link another account</h2>
           <div className="flex flex-wrap gap-3">
@@ -169,7 +169,7 @@ function Accounts({ headless, error, linked: platforms, socialPlatforms, linkSta
             ))}
           </div>
         </section>
-      ) : null}
+      )}
     </>
   )
 }

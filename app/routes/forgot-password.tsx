@@ -2,8 +2,8 @@ import { UsersApi } from '@accelbyte/sdk-iam'
 import { useState, type SubmitEvent } from 'react'
 import { data, Form, Link, redirect, useNavigation } from 'react-router'
 import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
+import { Alert } from '~/components/ui/Alert'
 import { Button } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { ags, getMe } from '~/lib/ags'
@@ -113,7 +113,7 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
 
   return (
     <AuthLayout title={step === 'email' ? 'Reset your password' : 'Choose a new password'} intro={intro}>
-      {actionData?.error ? <Callout tone="error">{actionData.error}</Callout> : null}
+      {!busy && actionData?.error && <Alert tone="error">{actionData.error}</Alert>}
 
       {/* A new key per step, so fields and client errors from the email step don't carry over. */}
       <Form key={step} method="post" className="grid gap-5" noValidate onSubmit={onSubmit} onChange={() => setClientErrors({})}>
@@ -139,11 +139,11 @@ export default function ForgotPassword({ loaderData, actionData }: Route.Compone
       </Form>
 
       <p className="m-0 text-(length:--ab-font-size-14) text-secondary">
-        {step === 'reset' ? (
+        {step === 'reset' && (
           <>
             No code? <Link to="/forgot-password">Send a new one</Link> ·{' '}
           </>
-        ) : null}
+        )}
         <Link to="/login">Back to sign in</Link>
       </p>
     </AuthLayout>

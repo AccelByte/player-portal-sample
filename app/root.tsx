@@ -64,8 +64,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {/* Read by app/lib/ags.ts. */}
-        {root ? <meta name="ags-namespace" content={root.agsNamespace} /> : null}
-        {root ? <meta name="ags-client-id" content={root.agsClientId} /> : null}
+        {root && <meta name="ags-namespace" content={root.agsNamespace} />}
+        {root && <meta name="ags-client-id" content={root.agsClientId} />}
         <meta name="base-path" content={basePath} />
         <Meta />
         <Links />

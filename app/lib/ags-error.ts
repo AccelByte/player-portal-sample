@@ -19,6 +19,7 @@ const MESSAGES: Record<number, string> = {
   13261: "Your data isn't ready yet.",
   13276: "Your account deletion has already started and can't be cancelled.",
   13283: 'Preparing your data failed. Request it again.',
+  13303: "You're your studio's only Studio Admin. Assign another Studio Admin in the Admin Portal before deleting your account.",
   // Platform
   31177: 'You already own what this code gives.',
   37142: "This code doesn't exist.",

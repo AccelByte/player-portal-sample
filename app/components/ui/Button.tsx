@@ -56,7 +56,7 @@ export function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <Spinner /> : null}
+      {loading && <Spinner />}
       {children}
     </button>
   )
@@ -75,7 +75,7 @@ export function ButtonLink({ variant, size, className, to, children, ...props }:
       aria-disabled={loading || undefined}
       {...props}
     >
-      {loading ? <Spinner /> : null}
+      {loading && <Spinner />}
       {children}
     </Link>
   )

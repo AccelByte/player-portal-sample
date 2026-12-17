@@ -38,18 +38,18 @@ export function Field({ label, help, error, trailing, className, id, ...input }:
           )}
           {...input}
         />
-        {trailing ? <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div> : null}
+        {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
-      {error ? (
+      {error && (
         <p id={errorId} className="m-0 text-(length:--ab-font-size-12) text-danger">
           {error}
         </p>
-      ) : null}
-      {help ? (
+      )}
+      {help && (
         <div id={helpId} className="m-0 text-(length:--ab-font-size-12) text-muted">
           {help}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

@@ -1,8 +1,8 @@
 import { UsersApi } from '@accelbyte/sdk-iam'
 import { data, Form, redirect, useNavigation } from 'react-router'
 import { AuthLayout, AuthLayoutLoading } from '~/components/AuthLayout'
+import { Alert } from '~/components/ui/Alert'
 import { Button } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Field } from '~/components/ui/Field'
 import { PasswordField } from '~/components/ui/PasswordField'
 import { ags, getMe } from '~/lib/ags'
@@ -78,13 +78,13 @@ export default function Upgrade({ loaderData, actionData }: Route.ComponentProps
       title={verifying ? 'Check your email' : 'Add an email and password'}
       intro={verifying ? 'Enter the code we sent to your email.' : 'Then you can sign in without your platform account.'}
     >
-      {actionData?.error ? <Callout tone="error">{actionData.error}</Callout> : null}
-      {actionData?.sent ? <Callout tone="success">New code sent. Check your email.</Callout> : null}
+      {!busy && actionData?.error && <Alert tone="error">{actionData.error}</Alert>}
+      {actionData?.sent && <Alert tone="success">New code sent. Check your email.</Alert>}
       <Form method="post" className="grid gap-5" noValidate>
         {/* The details stay in the form (hidden) while the code is entered, so they are sent again with it. */}
         <div className={verifying ? 'hidden' : 'grid gap-5'}>
           <Field label="Email" name="email" type="email" autoComplete="email" required maxLength={loaderData.rules.email?.maxLength} />
-          {loaderData.needsDisplayName ? (
+          {loaderData.needsDisplayName && (
             <Field
               label="Display name"
               name="displayName"
@@ -93,7 +93,7 @@ export default function Upgrade({ loaderData, actionData }: Route.ComponentProps
               maxLength={loaderData.rules.displayName?.maxLength}
               help="Other players see this name. It must be unique."
             />
-          ) : null}
+          )}
           <PasswordField
             label="Password"
             name="password"
@@ -103,7 +103,7 @@ export default function Upgrade({ loaderData, actionData }: Route.ComponentProps
             help={loaderData.rules.password?.hints.join(' ') || undefined}
           />
         </div>
-        {verifying ? (
+        {verifying && (
           <Field
             label="Verification code"
             name="code"
@@ -112,15 +112,15 @@ export default function Upgrade({ loaderData, actionData }: Route.ComponentProps
             required
             autoFocus
           />
-        ) : null}
+        )}
         <Button type="submit" loading={busy}>
           {verifying ? 'Verify and save' : 'Send code'}
         </Button>
-        {verifying ? (
+        {verifying && (
           <Button type="submit" name="intent" value="resend" variant="link" disabled={busy}>
             Send a new code
           </Button>
-        ) : null}
+        )}
       </Form>
     </AuthLayout>
   )

@@ -12,7 +12,7 @@ export function AuthLayout({ title, intro, children }: { title: string; intro?: 
       <section className="grid gap-6 rounded-card border border-border bg-surface p-6 sm:p-8">
         <header className="grid gap-2">
           <h1 className="m-0 text-(length:--ab-font-size-32)">{title}</h1>
-          {intro ? <p className="m-0 text-secondary">{intro}</p> : null}
+          {intro && <p className="m-0 text-secondary">{intro}</p>}
         </header>
         {children}
       </section>

@@ -1,8 +1,8 @@
 import { FulfillmentApi, type FulfillmentResult } from '@accelbyte/sdk-platform'
 import { useEffect, useState } from 'react'
 import { data, Link, useFetcher } from 'react-router'
+import { Alert } from '~/components/ui/Alert'
 import { Button, ButtonLink } from '~/components/ui/Button'
-import { Callout } from '~/components/ui/Callout'
 import { Card, CardTitle } from '~/components/ui/Card'
 import { Field } from '~/components/ui/Field'
 import { ags, getMe } from '~/lib/ags'
@@ -69,8 +69,8 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
     <>
       <h1 className="m-0 text-(length:--ab-font-size-32)">Redeem code</h1>
       <Card>
-        {result?.error ? <Callout tone="error">{result.error}</Callout> : null}
-        {granted ? <Redeemed items={granted} /> : null}
+        {result?.error && <Alert tone="error">{result.error}</Alert>}
+        {granted && <Redeemed items={granted} />}
         <fetcher.Form method="post" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
           <Field
             label="Code"
@@ -103,9 +103,9 @@ export default function Redeem({ loaderData }: Route.ComponentProps) {
 /** Success message with what the code granted. */
 function Redeemed({ items }: { items: string[] }) {
   return (
-    <Callout tone="success">
+    <Alert tone="success">
       Code redeemed.
-      {items.length > 0 ? (
+      {items.length > 0 && (
         <>
           {' '}
           You got:
@@ -115,8 +115,8 @@ function Redeemed({ items }: { items: string[] }) {
             ))}
           </ul>
         </>
-      ) : null}{' '}
+      )}{' '}
       <Link to="/account/items">See your items</Link>
-    </Callout>
+    </Alert>
   )
 }

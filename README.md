@@ -68,6 +68,12 @@ Each feature works on its own. Set up the ones you want to try.
   own catalog, list your own codes in `SAMPLE_CODES` instead.
 - **Privacy.** Data download and account deletion use the GDPR service, which
   emails the player. The player needs an email and password.
+- **Studio admins.** Your studio's admins can sign in to your player portal
+  with their Admin Portal email and password, since they live in the same
+  namespace as your players. Changes they make in it, such as a new email or a
+  deletion request, apply to their admin account. The privacy page warns an
+  admin before deletion, and the GDPR service refuses to delete the studio's
+  only Studio Admin.
 
 ## Deploy to AGS Extend
 

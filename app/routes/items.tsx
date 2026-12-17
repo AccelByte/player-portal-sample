@@ -72,7 +72,7 @@ export default function Items({ loaderData }: Route.ComponentProps) {
 function Owned({ items, wallets }: Awaited<ReturnType<typeof loadOwned>>) {
   return (
     <>
-      {wallets.length > 0 ? (
+      {wallets.length > 0 && (
         <Card>
           <CardTitle>Wallet</CardTitle>
           <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
@@ -84,7 +84,7 @@ function Owned({ items, wallets }: Awaited<ReturnType<typeof loadOwned>>) {
             ))}
           </ul>
         </Card>
-      ) : null}
+      )}
       <Card>
         <CardTitle>Items</CardTitle>
         {items.length > 0 ? (
