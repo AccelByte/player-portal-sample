@@ -82,11 +82,11 @@ The app runs as an Extend Service Extension app. Extend serves it at
 that path in the `BASE_PATH` environment variable. The Dockerfile doesn't build the app: it copies your
 local `build` folder.
 
-1. Create the app in a game namespace:
+1. Create the app in a game namespace, on the All-Namespaces VM (`studio-level`):
 
    ```sh
    ags extend create-app --namespace <game-namespace> --app <app-name> \
-     --json '{"scenario":"service-extension"}' --wait
+     --json '{"scenario":"service-extension","vmSharingConfiguration":"studio-level"}' --wait
    ```
 
 2. Set the variables. The app is deployed in the game namespace, but it signs

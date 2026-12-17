@@ -1,4 +1,6 @@
-# Builds the app, uploads the image and deploys it to the AGS Extend app on every push to master.
+# Builds the app, uploads the image and deploys it to the AGS Extend app on every push to master,
+# on the All-Namespaces VM. An app that isn't running is stopped again after the deploy, so it
+# stays down but starts with the new image when started from the Admin Portal.
 # Runs only when the repository variables below are set, so forks skip it.
 #
 # Repository variables: AGS_BASE_URL, EXTEND_NAMESPACE (the game namespace), EXTEND_APP
@@ -44,6 +46,30 @@ jobs:
       - name: Sign in
         run: ags auth login --grant client-credentials --no-input
 
+      - name: Read the app status
+        id: app
+        run: |
+          ags extend get-app-info --namespace "$NAMESPACE" --app "$APP" --format json > app.json
+          echo "status=$(jq -r '.appStatus' app.json)" >> "$GITHUB_OUTPUT"
+
+      # The Admin Portal calls this "All-Namespaces VM". On a running app the change redeploys it,
+      # so wait for that before deploying the new image.
+      - name: Host the app on the All-Namespaces VM
+        run: |
+          if [ "$(jq -r '.vmSharingConfiguration' app.json)" != "studio-level" ]; then
+            jq '{vmSharingConfiguration: "studio-level", cpu: {requestCPU: .cpu.requestCPU}, memory: {requestMemory: .memory.requestMemory},
+                 replica: {minReplica: .replica.minReplica, maxReplica: .replica.maxReplica},
+                 autoscaling: {targetCPUUtilizationPercent: .autoscaling.targetCPUUtilizationPercent}}' app.json \
+              | ags csm apps update-resource --namespace "$NAMESPACE" --app "$APP" --json @-
+            if [ "${{ steps.app.outputs.status }}" = "deployment-running" ]; then
+              for _ in $(seq 60); do
+                sleep 10
+                status=$(ags extend get-app-info --namespace "$NAMESPACE" --app "$APP" --format json | jq -r '.appStatus')
+                [ "$status" = "deployment-running" ] && break
+              done
+            fi
+          fi
+
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -60,6 +86,11 @@ jobs:
 
       - name: Deploy
         run: ags extend deploy-app --namespace "$NAMESPACE" --app "$APP" --json "{\"imageTag\":\"$IMAGE_TAG\"}" --wait
+
+      # Start re-applies the last deployment, so deploying then stopping leaves the new image ready.
+      - name: Stop the app again
+        if: steps.app.outputs.status != 'deployment-running'
+        run: ags csm apps stop --namespace "$NAMESPACE" --app "$APP"
 
       # Keeps the running image and the newest previous one, for rollback.
       - name: Remove old images
